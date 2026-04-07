@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ITSM Agent Dashboard — User Guide</title>
+<style>
+/* ── SCREEN STYLES ─────────────────────────────────────────── */
+:root {
+  --accent: #6366f1;
+  --p1: #ef4444; --p2: #f97316; --p3: #f59e0b; --p4: #22c55e;
+  --dark: #0f172a; --mid: #1e293b; --border: #e2e8f0;
+  --text: #1e293b; --muted: #64748b;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 11pt;
+  color: var(--text);
+  background: #f8fafc;
+  line-height: 1.65;
+}
+.doc-wrap { max-width: 820px; margin: 0 auto; background: white; box-shadow: 0 0 40px rgba(0,0,0,.12); }
+
+/* COVER */
+.cover {
+  background: linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #312e81 100%);
+  color: white;
+  padding: 80px 64px 60px;
+  min-height: 260px;
+  position: relative;
+  overflow: hidden;
+}
+.cover::before {
+  content: '';
+  position: absolute;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(99,102,241,.25), transparent 70%);
+  top: -100px; right: -80px;
+  border-radius: 50%;
+}
+.cover-logo { font-size: 36px; margin-bottom: 24px; }
+.cover h1 { font-size: 30pt; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
+.cover h2 { font-size: 14pt; font-weight: 400; color: rgba(255,255,255,.7); margin-bottom: 32px; }
+.cover-meta { display: flex; gap: 32px; flex-wrap: wrap; }
+.cover-meta-item { font-size: 10pt; color: rgba(255,255,255,.6); }
+.cover-meta-item strong { color: white; display: block; font-size: 11pt; }
+.cover-badge {
+  display: inline-block;
+  background: rgba(99,102,241,.35);
+  border: 1px solid rgba(99,102,241,.6);
+  border-radius: 20px;
+  padding: 4px 14px;
+  font-size: 9pt;
+  color: #c7d2fe;
+  margin-top: 28px;
+}
+
+/* SECTIONS */
+.page { padding: 48px 64px; }
+.page + .page { border-top: 1px solid var(--border); }
+
+h1.section { font-size: 18pt; font-weight: 800; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }
+h2.sub { font-size: 13pt; font-weight: 700; color: var(--dark); margin: 24px 0 10px; display: flex; align-items: center; gap: 8px; }
+h3.sub2 { font-size: 11pt; font-weight: 700; color: var(--text); margin: 16px 0 6px; }
+p { margin-bottom: 10px; }
+
+/* TOC */
+.toc-list { list-style: none; }
+.toc-list li { border-bottom: 1px dotted #cbd5e1; padding: 7px 0; display: flex; justify-content: space-between; align-items: center; }
+.toc-list li a { text-decoration: none; color: var(--text); font-weight: 500; }
+.toc-list li a:hover { color: var(--accent); }
+.toc-num { color: var(--muted); font-size: 10pt; }
+.toc-section { font-size: 9pt; color: var(--muted); margin-left: 12px; }
+
+/* CALLOUT BOXES */
+.callout {
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 16px 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 10.5pt;
+}
+.callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.callout.info  { background: #eff6ff; border-left: 4px solid #3b82f6; }
+.callout.warn  { background: #fffbeb; border-left: 4px solid #f59e0b; }
+.callout.success { background: #f0fdf4; border-left: 4px solid #22c55e; }
+.callout.tip   { background: #f5f3ff; border-left: 4px solid var(--accent); }
+
+/* TABLES */
+table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 10pt; }
+thead tr { background: var(--dark); color: white; }
+thead th { padding: 10px 14px; text-align: left; font-weight: 600; font-size: 10pt; }
+tbody tr:nth-child(even) { background: #f8fafc; }
+tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tbody tr:hover { background: #f1f5f9; }
+
+/* CODE */
+code {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 9.5pt;
+  color: #7c3aed;
+}
+.code-block {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 8px;
+  padding: 16px 20px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 9.5pt;
+  line-height: 1.7;
+  margin: 14px 0;
+  overflow-x: auto;
+}
+.code-block .comment { color: #64748b; }
+.code-block .key { color: #93c5fd; }
+.code-block .val { color: #86efac; }
+.code-block .str { color: #fde68a; }
+
+/* STEPS */
+.steps { list-style: none; counter-reset: step; margin: 14px 0; }
+.steps li {
+  counter-increment: step;
+  padding: 10px 14px 10px 54px;
+  position: relative;
+  margin-bottom: 8px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 14px; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px;
+  background: var(--accent);
+  color: white;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 10pt;
+}
+
+/* BADGES */
+.badge {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 9pt;
+  font-weight: 700;
+}
+.b-p1 { background: #fee2e2; color: var(--p1); }
+.b-p2 { background: #ffedd5; color: var(--p2); }
+.b-p3 { background: #fef3c7; color: var(--p3); }
+.b-p4 { background: #dcfce7; color: var(--p4); }
+.b-admin { background: #ede9fe; color: #7c3aed; }
+.b-agent { background: #dbeafe; color: #2563eb; }
+.b-new  { background: #d1fae5; color: #059669; }
+
+/* FLOW DIAGRAM */
+.flow { display: flex; align-items: center; gap: 0; margin: 20px 0; flex-wrap: wrap; }
+.flow-box {
+  background: var(--mid);
+  color: white;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 10pt;
+  font-weight: 600;
+  text-align: center;
+  min-width: 110px;
+}
+.flow-arrow { color: var(--muted); font-size: 18pt; padding: 0 6px; }
+.flow-box.accent { background: var(--accent); }
+.flow-box.green  { background: #059669; }
+.flow-box.orange { background: #d97706; }
+.flow-box.red    { background: #dc2626; }
+
+/* ARCH DIAGRAM */
+.arch { border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin: 16px 0; background: #f8fafc; }
+.arch-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.arch-box {
+  background: white;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  text-align: center;
+}
+.arch-box.accent-box { border-color: var(--accent); background: #f5f3ff; }
+.arch-box.green-box  { border-color: #059669; background: #f0fdf4; }
+.arch-box.orange-box { border-color: #d97706; background: #fffbeb; }
+.arch-box h4 { font-size: 10pt; font-weight: 700; margin-bottom: 4px; }
+.arch-box p  { font-size: 9pt; color: var(--muted); margin: 0; }
+.arch-arrow-row { text-align: center; color: var(--muted); font-size: 14pt; margin: 4px 0; }
+
+/* CREDENTIAL TABLE */
+.cred-table { font-size: 10pt; }
+.cred-table td:first-child { font-weight: 700; font-family: monospace; color: var(--accent); }
+
+/* FOOTER */
+.doc-footer {
+  background: var(--dark);
+  color: rgba(255,255,255,.5);
+  padding: 20px 64px;
+  font-size: 9pt;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.doc-footer strong { color: white; }
+
+/* ── PRINT STYLES ─────────────────────────────────────────── */
+@media print {
+  body { background: white; font-size: 10pt; }
+  .doc-wrap { box-shadow: none; max-width: 100%; }
+  .cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 60px 48px 40px; }
+  .page { padding: 36px 48px; }
+  .page + .page { page-break-before: always; border-top: none; }
+  .no-break { page-break-inside: avoid; }
+  .code-block { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  thead tr { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .callout { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .flow-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .arch-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit; text-decoration: none; }
+  @page { margin: 14mm 12mm; size: A4; }
+}
+</style>
+</head>
+<body>
+<div class="doc-wrap">
+
+<!-- ═══════════════ COVER ═══════════════ -->
+<div class="cover">
+  <div class="cover-logo">🎫</div>
+  <h1>ITSM Agent Dashboard</h1>
+  <h2>User Guide &amp; Jira Integration Testing Manual</h2>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><strong>Version</strong>1.0</div>
+    <div class="cover-meta-item"><strong>Date</strong>April 2026</div>
+    <div class="cover-meta-item"><strong>Repository</strong>github.com/vteamlab/ITSM</div>
+    <div class="cover-meta-item"><strong>Stack</strong>Python FastAPI · SQLite · WebSocket · HTML/JS</div>
+  </div>
+  <div class="cover-badge">Confidential — Internal Use Only</div>
+</div>
+
+<!-- ═══════════════ TABLE OF CONTENTS ═══════════════ -->
+<div class="page">
+  <h1 class="section">📋 Table of Contents</h1>
+  <ul class="toc-list">
+    <li><a href="#overview">1 &nbsp; System Overview</a><span class="toc-num">2</span></li>
+    <li><a href="#architecture">2 &nbsp; Architecture &amp; Components</a><span class="toc-num">3</span></li>
+    <li><a href="#install">3 &nbsp; Installation &amp; Setup</a><span class="toc-num">4</span></li>
+    <li><a href="#jira">4 &nbsp; Jira Integration Setup</a><span class="toc-num">5</span></li>
+    <li><a href="#login">5 &nbsp; Login &amp; User Roles</a><span class="toc-num">6</span></li>
+    <li><a href="#agent">6 &nbsp; Agent Workflow</a><span class="toc-num">7</span></li>
+    <li><a href="#admin">7 &nbsp; Admin Workflow</a><span class="toc-num">9</span></li>
+    <li><a href="#kb">8 &nbsp; Knowledge Base</a><span class="toc-num">10</span></li>
+    <li><a href="#realtime">9 &nbsp; Real-Time Features (WebSocket)</a><span class="toc-num">11</span></li>
+    <li><a href="#testing">10 &nbsp; Testing with Jira — Step-by-Step</a><span class="toc-num">12</span></li>
+    <li><a href="#creds">11 &nbsp; Demo Credentials Reference</a><span class="toc-num">13</span></li>
+    <li><a href="#troubleshoot">12 &nbsp; Troubleshooting</a><span class="toc-num">14</span></li>
+  </ul>
+</div>
+
+<!-- ═══════════════ 1. OVERVIEW ═══════════════ -->
+<div class="page" id="overview">
+  <h1 class="section">1 &nbsp; System Overview</h1>
+  <p>The <strong>ITSM Agent Dashboard</strong> is a priority-based IT service management system that automates the distribution of support tickets across a team of agents. It integrates with Jira to ingest live incidents, categorises them by priority, and uses an intelligent auto-assignment engine to ensure every agent always has a full workload — without manual triage.</p>
+
+  <h2 class="sub">🎯 Core Capabilities</h2>
+  <table>
+    <thead><tr><th>Feature</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Priority Buckets</strong></td><td>Incoming tickets are sorted into four priority queues: P1 Critical, P2 High, P3 Medium, P4 Low. Tickets flow through buckets before being assigned to agents.</td></tr>
+      <tr><td><strong>Auto-Assignment Engine</strong></td><td>Runs every 5 seconds. Checks each agent's active workload. If an agent has fewer than 2 active tickets, the next highest-priority ticket from the bucket is automatically assigned to them.</td></tr>
+      <tr><td><strong>Instant Re-Assignment</strong></td><td>The moment an agent resolves a ticket, the system immediately checks the bucket and pushes the next ticket to that agent — no manual intervention required.</td></tr>
+      <tr><td><strong>Knowledge Base (KB)</strong></td><td>When a ticket type has been resolved before, the system flags it with ⚡ and offers a one-click "Apply Known Fix" button that pre-fills the resolution steps and closes the ticket instantly.</td></tr>
+      <tr><td><strong>Jira Integration</strong></td><td>Polls your Jira project for new open issues and ingests them as tickets. If Jira is not configured, a built-in demo mode generates realistic mock tickets automatically.</td></tr>
+      <tr><td><strong>Real-Time WebSocket</strong></td><td>All agents see live updates — ticket arrivals, assignments, and resolutions — without refreshing the page. Toast notifications alert agents when a new ticket is assigned to them.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">🔄 Ticket Lifecycle</h2>
+  <div class="flow">
+    <div class="flow-box red">Jira / Manual</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box orange">Priority Bucket<br><small>P1 → P4</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box accent">Auto-Assign<br><small>(every 5s)</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box" style="background:#1e293b">Agent Active<br><small>(max 2)</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box green">Resolved<br><small>→ KB</small></div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div>The system enforces a <strong>maximum of 2 active tickets per agent</strong> at all times. This prevents agent overload and ensures every ticket gets focused attention. When an agent finishes a ticket, the bucket is checked and the next ticket is pushed within seconds.</div>
+  </div>
+</div>
+
+<!-- ═══════════════ 2. ARCHITECTURE ═══════════════ -->
+<div class="page" id="architecture">
+  <h1 class="section">2 &nbsp; Architecture &amp; Components</h1>
+
+  <div class="arch">
+    <div class="arch-row">
+      <div class="arch-box orange-box"><h4>🌐 Jira Cloud</h4><p>Source of truth for incidents. Polled every 30s via REST API.</p></div>
+      <div class="arch-box accent-box"><h4>⚙️ FastAPI Backend</h4><p>Python 3.x · Routes · WebSocket · Background Tasks · JWT Auth</p></div>
+      <div class="arch-box green-box"><h4>🗄️ SQLite Database</h4><p>Users · Tickets · Knowledge Base · Activity Log</p></div>
+    </div>
+    <div class="arch-arrow-row">↕ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↕ WS &amp; REST &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↕</div>
+    <div class="arch-row">
+      <div class="arch-box"><h4>🎫 Ticket Engine</h4><p>Auto-assign loop · KB lookup · Stats</p></div>
+      <div class="arch-box accent-box"><h4>🖥️ Dashboard SPA</h4><p>HTML/JS · Jinja2 Templates · WebSocket Client</p></div>
+      <div class="arch-box"><h4>🔔 WebSocket Manager</h4><p>Real-time broadcast to all connected agents</p></div>
+    </div>
+  </div>
+
+  <h2 class="sub">📁 File Structure</h2>
+  <table>
+    <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>main.py</code></td><td>FastAPI application — all API routes, WebSocket endpoint, background task loop startup</td></tr>
+      <tr><td><code>ticket_engine.py</code></td><td>Auto-assignment logic, KB resolution checker, system statistics</td></tr>
+      <tr><td><code>jira_service.py</code></td><td>Jira API client (real + mock mode), ticket key generation, seed data</td></tr>
+      <tr><td><code>models.py</code></td><td>SQLAlchemy database models: User, Ticket, KnowledgeBase, ActivityLog</td></tr>
+      <tr><td><code>auth.py</code></td><td>JWT token creation/verification, password hashing (sha256_crypt)</td></tr>
+      <tr><td><code>config.py</code></td><td>Application configuration — reads from environment variables or jira_config.json</td></tr>
+      <tr><td><code>database.py</code></td><td>SQLite engine and session factory</td></tr>
+      <tr><td><code>templates/login.html</code></td><td>Animated login page with demo credential helper</td></tr>
+      <tr><td><code>templates/dashboard.html</code></td><td>Full SPA dashboard — agent view, admin view, KB, activity log</td></tr>
+      <tr><td><code>run.py</code></td><td>Uvicorn server entry point</td></tr>
+      <tr><td><code>jira_config.json.example</code></td><td>Template for Jira connection credentials</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════════════ 3. INSTALLATION ═══════════════ -->
+<div class="page" id="install">
+  <h1 class="section">3 &nbsp; Installation &amp; Setup</h1>
+
+  <h2 class="sub">📋 Prerequisites</h2>
+  <table>
+    <thead><tr><th>Requirement</th><th>Version</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Python</td><td>3.10+</td><td>3.14 confirmed working</td></tr>
+      <tr><td>pip</td><td>Latest</td><td>Comes with Python</td></tr>
+      <tr><td>Git</td><td>Any</td><td>For cloning the repository</td></tr>
+      <tr><td>Browser</td><td>Chrome / Edge / Firefox</td><td>Modern browser with WebSocket support</td></tr>
+      <tr><td>Jira Account</td><td>Optional</td><td>Required only for live Jira integration; demo mode works without it</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">🚀 Quick Start</h2>
+  <ol class="steps">
+    <li>Clone the repository from GitHub:<br>
+      <div class="code-block"><span class="key">git</span> clone https://github.com/vteamlab/ITSM.git<br>cd ITSM</div>
+    </li>
+    <li>Install Python dependencies:
+      <div class="code-block"><span class="key">pip</span> install -r requirements.txt</div>
+    </li>
+    <li><em>(Optional)</em> Configure Jira — see Section 4. Skip this step to run in demo mode.</li>
+    <li>Start the server:
+      <div class="code-block"><span class="key">python</span> run.py</div>
+      You should see: <code>Uvicorn running on http://0.0.0.0:8000</code>
+    </li>
+    <li>Open your browser and navigate to:
+      <div class="code-block">http://localhost:8000</div>
+    </li>
+    <li>Log in using any of the demo credentials listed in Section 11.</li>
+  </ol>
+
+  <div class="callout success">
+    <span class="callout-icon">✅</span>
+    <div>On first startup, the system automatically creates the <strong>SQLite database</strong>, seeds five demo agents, five Knowledge Base entries, and eleven sample tickets across all priority levels. No manual database setup is required.</div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div>If you see a startup error, delete the <code>itsm.db</code> file and restart the server. The database will be rebuilt cleanly from scratch.</div>
+  </div>
+</div>
+
+<!-- ═══════════════ 4. JIRA INTEGRATION ═══════════════ -->
+<div class="page" id="jira">
+  <h1 class="section">4 &nbsp; Jira Integration Setup</h1>
+
+  <p>The system operates in two modes: <strong>Demo Mode</strong> (default — no Jira needed) and <strong>Live Jira Mode</strong>. To enable live Jira integration, follow the steps below.</p>
+
+  <h2 class="sub">🔑 Step 1 — Generate a Jira API Token</h2>
+  <ol class="steps">
+    <li>Log in to your Atlassian account at <code>id.atlassian.com</code></li>
+    <li>Go to <strong>Security → API Tokens → Create API Token</strong></li>
+    <li>Label it <em>"ITSM Dashboard"</em> and click <strong>Create</strong></li>
+    <li>Copy the token immediately — it will not be shown again</li>
+  </ol>
+
+  <h2 class="sub">📄 Step 2 — Create jira_config.json</h2>
+  <p>In the ITSM project folder, copy the example file and fill in your details:</p>
+  <div class="code-block">
+<span class="comment"># Windows</span><br>
+copy jira_config.json.example jira_config.json
+  </div>
+  <p>Edit <code>jira_config.json</code> with your credentials:</p>
+  <div class="code-block">
+{<br>
+&nbsp;&nbsp;<span class="key">"url"</span>:     <span class="str">"https://your-company.atlassian.net"</span>,<br>
+&nbsp;&nbsp;<span class="key">"email"</span>:   <span class="str">"your.email@company.com"</span>,<br>
+&nbsp;&nbsp;<span class="key">"token"</span>:   <span class="str">"YOUR_JIRA_API_TOKEN"</span>,<br>
+&nbsp;&nbsp;<span class="key">"project"</span>: <span class="str">"ITSM"</span><br>
+}
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div><strong>jira_config.json is listed in .gitignore</strong> and will never be committed to GitHub. Never share your API token or commit it to source control.</div>
+  </div>
+
+  <h2 class="sub">🔁 How Jira Polling Works</h2>
+  <table>
+    <thead><tr><th>Setting</th><th>Value</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>Poll interval (live)</td><td>30 seconds</td><td>Queries Jira JQL for new open issues every 30s</td></tr>
+      <tr><td>Poll interval (demo)</td><td>20 seconds</td><td>Generates 1–2 random mock tickets every 20s</td></tr>
+      <tr><td>JQL query</td><td><code>project = ITSM AND status != Done ORDER BY created DESC</code></td><td>Fetches all non-resolved issues from your project</td></tr>
+      <tr><td>Priority mapping</td><td>Highest→P1, High→P2, Medium→P3, Low/Lowest→P4</td><td>Jira priority is mapped to internal P1–P4 levels</td></tr>
+      <tr><td>Deduplication</td><td>By Jira Key (e.g. ITSM-101)</td><td>Already-ingested tickets are never duplicated</td></tr>
+      <tr><td>Resolve sync</td><td>On agent resolve</td><td>When an agent resolves a ticket, the system attempts to transition it to Done in Jira</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">✅ Verifying the Connection</h2>
+  <p>When the server starts with a valid <code>jira_config.json</code>, you will see in the console:</p>
+  <div class="code-block">[Jira] Connected to https://your-company.atlassian.net</div>
+  <p>If the connection fails, the server falls back to demo mode automatically and logs:</p>
+  <div class="code-block">[Jira] Connection failed (...). Running in demo mode.</div>
+</div>
+
+<!-- ═══════════════ 5. LOGIN ═══════════════ -->
+<div class="page" id="login">
+  <h1 class="section">5 &nbsp; Login &amp; User Roles</h1>
+
+  <h2 class="sub">🔐 Login Page</h2>
+  <p>Navigate to <code>http://localhost:8000</code>. You will be redirected to the login page. Enter your username and password, or click any row in the <em>Demo Credentials</em> panel to auto-fill and sign in.</p>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div>The login page includes a <strong>Demo Credentials panel</strong> that lists all five test accounts. Click any row to instantly fill the username and password fields — no typing required during demos.</div>
+  </div>
+
+  <h2 class="sub">👥 User Roles</h2>
+  <table>
+    <thead><tr><th>Role</th><th>Capabilities</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="badge b-admin">Admin</span></td>
+        <td>
+          Full system access. Views all agent workloads, all tickets (active + resolved), full priority queue. Can manually add tickets of any type and priority. Can view the complete Knowledge Base and Activity Log.
+        </td>
+      </tr>
+      <tr>
+        <td><span class="badge b-agent">Agent</span></td>
+        <td>
+          Views their own assigned tickets (max 2 at a time). Can view the shared priority queue (read-only). Resolves tickets via Known Fix or manual resolution. Can view the Knowledge Base and their own Activity.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">📌 Dashboard Navigation (Sidebar)</h2>
+  <table>
+    <thead><tr><th>Menu Item</th><th>Roles</th><th>What it shows</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Dashboard</strong></td><td>All</td><td>Stats row + My Active Tickets + Priority Queue overview</td></tr>
+      <tr><td><strong>My Tickets</strong></td><td>All</td><td>Only the tickets currently assigned to the logged-in user</td></tr>
+      <tr><td><strong>Priority Queue</strong></td><td>All</td><td>Full P1–P4 bucket view with all waiting tickets</td></tr>
+      <tr><td><strong>Knowledge Base</strong></td><td>All</td><td>List of all known issue types with resolution steps and usage count</td></tr>
+      <tr><td><strong>Activity Log</strong></td><td>All</td><td>Chronological log of all assignments and resolutions</td></tr>
+      <tr><td><strong>All Agents</strong></td><td>Admin only</td><td>Real-time workload grid for all agents with online status</td></tr>
+      <tr><td><strong>Add Ticket</strong></td><td>Admin only</td><td>Manually inject a ticket of any type/priority into the queue</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════════════ 6. AGENT WORKFLOW ═══════════════ -->
+<div class="page" id="agent">
+  <h1 class="section">6 &nbsp; Agent Workflow</h1>
+
+  <h2 class="sub">📥 Receiving Tickets (Auto-Assignment)</h2>
+  <p>Agents do not need to manually pick up tickets. The auto-assignment engine runs every <strong>5 seconds</strong> and automatically assigns the highest-priority waiting ticket to any agent who has fewer than 2 active tickets.</p>
+  <p>When a ticket is assigned to you, you will see:</p>
+  <ul style="margin:10px 0 10px 24px">
+    <li>A <strong>toast notification</strong> in the bottom-right corner: <em>"📋 New Ticket Assigned: ITSM-105"</em></li>
+    <li>The ticket card <strong>animates into</strong> your My Tickets section</li>
+    <li>Your workload counter in the sidebar updates in real-time</li>
+  </ul>
+
+  <h2 class="sub">🎫 Understanding Ticket Cards</h2>
+  <p>Each ticket card in your active list contains:</p>
+  <table>
+    <thead><tr><th>Element</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>Priority badge</td><td><span class="badge b-p1">P1 CRITICAL</span> <span class="badge b-p2">P2 HIGH</span> <span class="badge b-p3">P3 MEDIUM</span> <span class="badge b-p4">P4 LOW</span> — coloured for instant visual triage</td></tr>
+      <tr><td>Jira Key</td><td>e.g. <code>ITSM-101</code> — links directly to the Jira issue (if configured)</td></tr>
+      <tr><td>⚡ Known Fix tag</td><td>Shown when this issue type exists in the Knowledge Base. A one-click resolution is available.</td></tr>
+      <tr><td>Issue Title</td><td>The short description of the problem</td></tr>
+      <tr><td>Type Chip</td><td>Category label, e.g. <em>VPN Issue</em>, <em>Email Issue</em></td></tr>
+      <tr><td>Reporter</td><td>Who raised the ticket</td></tr>
+      <tr><td>Elapsed Time</td><td>How long since the ticket was assigned to you</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">⚡ Resolving with a Known Fix (Recommended)</h2>
+  <p>If the ticket has a <span class="badge" style="background:#ede9fe;color:#7c3aed">⚡ Known Fix</span> tag, the Knowledge Base already has resolution steps for this issue type.</p>
+  <ol class="steps">
+    <li>Click the <strong>"⚡ Apply Known Fix"</strong> button on the ticket card</li>
+    <li>A modal window opens showing:<ul style="margin:6px 0 0 20px"><li>Ticket details (key, type, priority, reporter)</li><li>Full step-by-step resolution from the Knowledge Base</li><li>How many times this fix has been applied before</li></ul></li>
+    <li>Review the resolution steps</li>
+    <li>Click <strong>"✅ Apply &amp; Close Ticket"</strong></li>
+    <li>The ticket is resolved, the KB usage counter increments, and the system immediately assigns you the next ticket from the bucket</li>
+  </ol>
+
+  <h2 class="sub">🔧 Resolving Manually (New Issue Types)</h2>
+  <p>For tickets without a Known Fix, or if you used a different solution:</p>
+  <ol class="steps">
+    <li>Click <strong>"Resolve Ticket"</strong> on the ticket card</li>
+    <li>A modal opens with a text area labelled <em>"Resolution Notes"</em></li>
+    <li>Enter detailed steps taken to resolve the issue</li>
+    <li>Click <strong>"✅ Resolve &amp; Save to KB"</strong></li>
+    <li>The ticket is resolved and your resolution notes are saved to the Knowledge Base — future tickets of the same type will now show the ⚡ Known Fix button</li>
+  </ol>
+
+  <div class="callout success">
+    <span class="callout-icon">🔄</span>
+    <div><strong>Automatic Re-fill:</strong> Within seconds of resolving a ticket, the auto-assignment engine checks the priority bucket and pushes the next highest-priority ticket to your active list. You will never need to manually pull a ticket from the queue.</div>
+  </div>
+
+  <h2 class="sub">📊 Priority Queue View</h2>
+  <p>Click <strong>Priority Queue</strong> in the sidebar to see all unassigned tickets waiting in the bucket. Tickets are grouped into collapsible P1–P4 sections. Each entry shows the Jira key, title, issue type, ⚡ KB flag if applicable, and arrival time. P1 and P2 sections are expanded by default.</p>
+</div>
+
+<!-- ═══════════════ 7. ADMIN WORKFLOW ═══════════════ -->
+<div class="page" id="admin">
+  <h1 class="section">7 &nbsp; Admin Workflow</h1>
+
+  <p>Log in as <code>admin</code> to access all administrative features. The admin role has full visibility across all agents and tickets.</p>
+
+  <h2 class="sub">👥 All Agents View</h2>
+  <p>Navigate to <strong>All Agents</strong> in the sidebar. You will see a grid of agent cards showing:</p>
+  <table>
+    <thead><tr><th>Indicator</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>🟢 Green dot on avatar</td><td>Agent is currently online (active WebSocket connection)</td></tr>
+      <tr><td>⚫ Grey dot on avatar</td><td>Agent is offline</td></tr>
+      <tr><td>Load bar (0/2, 1/2, 2/2)</td><td>Current active ticket count vs maximum capacity</td></tr>
+      <tr><td>Red load bar (2/2)</td><td>Agent at full capacity — next ticket will wait in bucket</td></tr>
+      <tr><td>Resolved Today</td><td>Number of tickets resolved by this agent in the current calendar day</td></tr>
+      <tr><td>Ticket cards inside agent card</td><td>The actual tickets currently assigned to that agent, with priority badges and ⚡ KB flags</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">➕ Adding Tickets Manually</h2>
+  <p>Admins can inject tickets directly into the priority queue:</p>
+  <ol class="steps">
+    <li>Click <strong>"+ Add Ticket"</strong> in the sidebar or the button in the Dashboard/Queue view</li>
+    <li>Optionally enter a custom issue title (a default title is generated if left blank)</li>
+    <li>Select the <strong>Issue Type</strong> from the dropdown (10 types available)</li>
+    <li>Select the <strong>Priority</strong> (P1–P4)</li>
+    <li>Click <strong>"Add to Queue"</strong></li>
+    <li>The ticket appears in the priority bucket and all connected dashboards update in real time via WebSocket. Auto-assignment will pick it up within 5 seconds if any agent has capacity.</li>
+  </ol>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div>Use <strong>Add Ticket</strong> during a demo to simulate an urgent P1 incident arriving while all agents are busy. Watch the system hold it in the Critical bucket until a slot opens.</div>
+  </div>
+
+  <h2 class="sub">📊 Dashboard Stats Row</h2>
+  <p>The stats row at the top of the dashboard shows four key metrics, updated in real-time:</p>
+  <table>
+    <thead><tr><th>Metric</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><strong>My Active Tickets</strong></td><td>Tickets currently assigned to the logged-in user (0–2 for agents)</td></tr>
+      <tr><td><strong>In Queue</strong></td><td>Total unassigned tickets across all priority buckets. Shows "🚨 X P1" warning if critical tickets are waiting</td></tr>
+      <tr><td><strong>Resolved Today</strong></td><td>Total tickets resolved across all agents since midnight</td></tr>
+      <tr><td><strong>KB Resolutions</strong></td><td>Number of issue types in the Knowledge Base with known resolution steps</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════════════ 8. KNOWLEDGE BASE ═══════════════ -->
+<div class="page" id="kb">
+  <h1 class="section">8 &nbsp; Knowledge Base</h1>
+
+  <p>The Knowledge Base (KB) is the intelligence layer of the ITSM system. It stores resolution steps for known issue types and enables one-click resolution for recurring incidents.</p>
+
+  <h2 class="sub">📚 Pre-loaded KB Entries</h2>
+  <p>The system is seeded with five KB entries on first startup:</p>
+  <table>
+    <thead><tr><th>Issue Type</th><th>Pre-loaded Resolutions</th></tr></thead>
+    <tbody>
+      <tr><td><strong>VPN Issue</strong></td><td>Restart AnyConnect, flush DNS, clear credential cache, reconnect, reinstall if needed</td></tr>
+      <tr><td><strong>Email Issue</strong></td><td>Remove/re-add Exchange account, check autodiscover, verify quota, clean Outlook profile</td></tr>
+      <tr><td><strong>Password Reset</strong></td><td>Reset in Active Directory, unlock account, force password change at next logon</td></tr>
+      <tr><td><strong>Printer Issue</strong></td><td>Stop/clear/restart print spooler, remove and re-add printer, update driver</td></tr>
+      <tr><td><strong>Performance Issue</strong></td><td>Disk cleanup, disable startup items, run sfc /scannow, check memory, malware scan</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">🔁 How the KB Grows</h2>
+  <p>Every time an agent resolves a ticket using <strong>manual resolution notes</strong>, those notes are saved to the KB under that issue type. The next time a ticket of the same type arrives, it will automatically show the ⚡ Known Fix button with the saved resolution.</p>
+
+  <h2 class="sub">📈 KB Usage Tracking</h2>
+  <p>The Knowledge Base view (sidebar → Knowledge Base) shows a table with:</p>
+  <ul style="margin:8px 0 8px 24px">
+    <li><strong>Issue Type</strong> — the category of the resolution</li>
+    <li><strong>Used</strong> — how many times this resolution has been applied (increments each time "Apply Known Fix" is clicked)</li>
+    <li><strong>Last Updated</strong> — date when the resolution was last modified</li>
+    <li><strong>View button</strong> — opens a modal showing the full resolution steps</li>
+  </ul>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div>The KB does not use AI or ML — matching is based on exact <strong>issue type</strong> (ticket category). When a new ticket type is manually resolved, that exact type string becomes the KB key for future matches.</div>
+  </div>
+</div>
+
+<!-- ═══════════════ 9. REAL-TIME ═══════════════ -->
+<div class="page" id="realtime">
+  <h1 class="section">9 &nbsp; Real-Time Features (WebSocket)</h1>
+
+  <p>Every browser session maintains a persistent WebSocket connection to the server at <code>ws://localhost:8000/ws/{token}</code>. This enables live updates without page refreshes.</p>
+
+  <h2 class="sub">📡 WebSocket Events</h2>
+  <table>
+    <thead><tr><th>Event</th><th>Triggered When</th><th>What Updates</th></tr></thead>
+    <tbody>
+      <tr><td><code>ticket_new</code></td><td>A new ticket arrives from Jira or is added manually</td><td>Priority bucket count, bucket ticket list, header stats</td></tr>
+      <tr><td><code>ticket_assigned</code></td><td>Auto-assign engine assigns a ticket to an agent</td><td>Ticket removed from bucket; appears in that agent's My Tickets; sidebar agent mini-list updates</td></tr>
+      <tr><td><code>my_ticket_assigned</code></td><td>A ticket is assigned specifically to the current user</td><td>My Tickets section animates in the new card; toast notification shown</td></tr>
+      <tr><td><code>ticket_resolved</code></td><td>Any agent resolves a ticket</td><td>Ticket removed from that agent's active list; resolved count increments</td></tr>
+      <tr><td><code>stats_update</code></td><td>Any state change that affects global stats</td><td>Header stats (P1 count, resolved today), stats row cards</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">🔔 Toast Notifications</h2>
+  <p>Notifications appear in the bottom-right corner and auto-dismiss after 4 seconds:</p>
+  <table>
+    <thead><tr><th>Type</th><th>Colour</th><th>Trigger</th></tr></thead>
+    <tbody>
+      <tr><td>📋 Assigned</td><td>Blue left border</td><td>A ticket is auto-assigned to any agent</td></tr>
+      <tr><td>✅ Resolved</td><td>Green left border</td><td>Any ticket is resolved</td></tr>
+      <tr><td>🎫 New Ticket</td><td>Orange left border</td><td>A new ticket enters the queue</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div>Open the dashboard in <strong>multiple browser tabs</strong> (logged in as different agents) to see real-time synchronisation in action. When one agent resolves a ticket, all other tabs update simultaneously.</div>
+  </div>
+</div>
+
+<!-- ═══════════════ 10. TESTING WITH JIRA ═══════════════ -->
+<div class="page" id="testing">
+  <h1 class="section">10 &nbsp; Testing with Jira — Step-by-Step</h1>
+
+  <h2 class="sub">🧪 Test Scenario A — End-to-End Jira Ingestion</h2>
+  <ol class="steps">
+    <li>Configure <code>jira_config.json</code> with your Jira credentials (see Section 4)</li>
+    <li>Start the server: <code>python run.py</code> — confirm <code>[Jira] Connected</code> in the console</li>
+    <li>Log in as <strong>admin</strong> and open the Priority Queue view</li>
+    <li>In Jira, create a new issue in your ITSM project with <strong>Priority: Highest</strong></li>
+    <li>Wait up to 30 seconds — the ticket should appear as a <strong>P1 Critical</strong> entry in the queue</li>
+    <li>Watch the auto-assignment engine assign it to an available agent within 5 seconds</li>
+    <li>Log in as that agent — confirm the ticket appears in their My Tickets section</li>
+    <li>Resolve the ticket. Confirm it transitions to Done in Jira within a few seconds.</li>
+  </ol>
+
+  <h2 class="sub">🧪 Test Scenario B — Known Fix (KB Deduplication)</h2>
+  <ol class="steps">
+    <li>Log in as <strong>alice</strong> and wait for a <em>VPN Issue</em> ticket to be assigned (or have admin inject one)</li>
+    <li>Confirm the ticket card shows the <span class="badge" style="background:#ede9fe;color:#7c3aed">⚡ Known Fix</span> tag</li>
+    <li>Click <strong>"⚡ Apply Known Fix"</strong> — verify the resolution modal shows the VPN resolution steps</li>
+    <li>Click <strong>"✅ Apply &amp; Close Ticket"</strong></li>
+    <li>Navigate to the Knowledge Base — confirm the <em>VPN Issue</em> entry usage count incremented</li>
+    <li>Watch a new ticket auto-assign to alice within 5 seconds</li>
+  </ol>
+
+  <h2 class="sub">🧪 Test Scenario C — Auto-Fill Under Load</h2>
+  <ol class="steps">
+    <li>Log in as <strong>admin</strong> and add 8–10 tickets of mixed priorities using "Add Ticket"</li>
+    <li>Open the All Agents view — confirm all agents are at 2/2 capacity</li>
+    <li>Open a second browser tab, log in as <strong>bob</strong>, and resolve both active tickets quickly</li>
+    <li>Switch back to the admin tab — watch bob's workload drop to 0/2, then refill to 2/2 automatically</li>
+    <li>Confirm P1 tickets are assigned before P2, P2 before P3, etc.</li>
+  </ol>
+
+  <h2 class="sub">🧪 Test Scenario D — New Issue Type → KB Creation</h2>
+  <ol class="steps">
+    <li>Admin adds a ticket with type <em>Hardware Failure</em> (no KB entry exists for this)</li>
+    <li>Agent receives it — note the card shows <strong>no ⚡ tag</strong> and only a "Resolve Ticket" button</li>
+    <li>Agent clicks "Resolve Ticket", enters resolution notes, clicks "Resolve &amp; Save to KB"</li>
+    <li>Navigate to Knowledge Base — confirm <em>Hardware Failure</em> now appears as a new entry</li>
+    <li>Admin adds another <em>Hardware Failure</em> ticket — this time the ⚡ Known Fix button appears on assignment</li>
+  </ol>
+</div>
+
+<!-- ═══════════════ 11. CREDENTIALS ═══════════════ -->
+<div class="page" id="creds">
+  <h1 class="section">11 &nbsp; Demo Credentials Reference</h1>
+
+  <table class="cred-table">
+    <thead><tr><th>Username</th><th>Password</th><th>Role</th><th>Display Name</th><th>Use For</th></tr></thead>
+    <tbody>
+      <tr><td>admin</td><td>admin123</td><td><span class="badge b-admin">Admin</span></td><td>Admin User</td><td>Full system view, adding tickets, monitoring all agents</td></tr>
+      <tr><td>alice</td><td>alice123</td><td><span class="badge b-agent">Agent</span></td><td>Alice Chen</td><td>Testing Known Fix workflow, senior agent</td></tr>
+      <tr><td>bob</td><td>bob123</td><td><span class="badge b-agent">Agent</span></td><td>Bob Martinez</td><td>Testing auto-fill, general agent</td></tr>
+      <tr><td>carol</td><td>carol123</td><td><span class="badge b-agent">Agent</span></td><td>Carol Smith</td><td>Multi-agent real-time synchronisation testing</td></tr>
+      <tr><td>david</td><td>david123</td><td><span class="badge b-agent">Agent</span></td><td>David Kumar</td><td>Junior agent, testing manual resolution &amp; KB creation</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div>These are demo credentials for testing purposes only. Before deploying to a production or shared environment, change all passwords and update the <code>SECRET_KEY</code> in <code>config.py</code>.</div>
+  </div>
+
+  <h2 class="sub">🌐 API Endpoints Reference</h2>
+  <table>
+    <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>POST</code></td><td><code>/api/auth/login</code></td><td>Authenticate and receive JWT token</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/auth/me</code></td><td>Get current user profile</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/tickets/my</code></td><td>Get tickets assigned to logged-in user</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/tickets/bucket</code></td><td>Get all priority buckets (P1–P4) with tickets</td></tr>
+      <tr><td><code>POST</code></td><td><code>/api/tickets/{id}/resolve</code></td><td>Resolve a ticket (known fix or manual)</td></tr>
+      <tr><td><code>POST</code></td><td><code>/api/tickets/create</code></td><td>Manually create a new ticket (admin)</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/agents</code></td><td>Get all agents with workload and online status</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/stats</code></td><td>System-wide statistics</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/kb</code></td><td>All Knowledge Base entries</td></tr>
+      <tr><td><code>GET</code></td><td><code>/api/activity</code></td><td>Recent activity log (last 50 entries)</td></tr>
+      <tr><td><code>WS</code></td><td><code>/ws/{token}</code></td><td>Real-time WebSocket connection</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════════════ 12. TROUBLESHOOTING ═══════════════ -->
+<div class="page" id="troubleshoot">
+  <h1 class="section">12 &nbsp; Troubleshooting</h1>
+
+  <table>
+    <thead><tr><th>Problem</th><th>Likely Cause</th><th>Solution</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Server starts but login page returns 500 error</strong></td>
+        <td>Jinja2 / Starlette version mismatch with TemplateResponse API</td>
+        <td>Ensure you are running the latest code from GitHub. The fix uses <code>TemplateResponse(request=request, name=...)</code></td>
+      </tr>
+      <tr>
+        <td><strong>Password error on startup / users not created</strong></td>
+        <td>bcrypt / passlib version incompatibility</td>
+        <td>The system uses <code>sha256_crypt</code> to avoid this. Delete <code>itsm.db</code> and restart.</td>
+      </tr>
+      <tr>
+        <td><strong>UNIQUE constraint error in console</strong></td>
+        <td>Duplicate ticket key generation (stale database)</td>
+        <td>Stop the server, delete <code>itsm.db</code>, restart. The fixed <code>_next_key</code> function prevents this.</td>
+      </tr>
+      <tr>
+        <td><strong>Jira tickets not appearing</strong></td>
+        <td>Wrong credentials or project key in jira_config.json</td>
+        <td>Check console for <code>[Jira] Connection failed</code>. Verify the project key matches exactly (case-sensitive). Wait up to 30s after startup.</td>
+      </tr>
+      <tr>
+        <td><strong>Tickets not auto-assigning</strong></td>
+        <td>All agents are at 2/2 capacity</td>
+        <td>Normal behaviour — tickets wait in the bucket until an agent resolves one. Resolve a ticket to trigger re-fill.</td>
+      </tr>
+      <tr>
+        <td><strong>WebSocket disconnects repeatedly</strong></td>
+        <td>Token expired (8-hour session limit)</td>
+        <td>Log out and log back in to get a fresh token. The WebSocket auto-reconnects but the token must be valid.</td>
+      </tr>
+      <tr>
+        <td><strong>Login fails with correct credentials</strong></td>
+        <td>Database was seeded with old bcrypt hashes</td>
+        <td>Delete <code>itsm.db</code> and restart — users are re-seeded with the correct hash scheme.</td>
+      </tr>
+      <tr>
+        <td><strong>Port 8000 already in use</strong></td>
+        <td>Another process is on port 8000</td>
+        <td>Edit <code>run.py</code> and change <code>port=8000</code> to another port, e.g. <code>8080</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="sub">📞 Support</h2>
+  <table>
+    <thead><tr><th>Resource</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr><td>GitHub Repository</td><td><code>https://github.com/vteamlab/ITSM</code></td></tr>
+      <tr><td>Issue Tracker</td><td>github.com/vteamlab/ITSM/issues</td></tr>
+      <tr><td>FastAPI Docs</td><td><code>http://localhost:8000/docs</code> (Swagger UI available when server is running)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip" style="margin-top:24px">
+    <span class="callout-icon">💡</span>
+    <div><strong>Swagger UI:</strong> FastAPI automatically generates interactive API documentation at <code>http://localhost:8000/docs</code>. You can test every endpoint directly from the browser — useful for verifying Jira sync, manually triggering resolutions, or exploring the API without the dashboard UI.</div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="doc-footer">
+  <div><strong>ITSM Agent Dashboard</strong> &nbsp;·&nbsp; User Guide v1.0 &nbsp;·&nbsp; April 2026</div>
+  <div>github.com/vteamlab/ITSM</div>
+</div>
+
+</div><!-- end doc-wrap -->
+
+<!-- PRINT BUTTON (screen only) -->
+<div style="text-align:center;padding:24px;background:#f1f5f9;border-top:1px solid #e2e8f0">
+  <button onclick="window.print()" style="background:#6366f1;color:white;border:none;border-radius:8px;padding:12px 32px;font-size:14pt;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(99,102,241,.4)">
+    🖨️ &nbsp; Print / Save as PDF
+  </button>
+  <p style="margin-top:10px;color:#64748b;font-size:10pt">Use your browser's Print dialog → <strong>Save as PDF</strong> for best results. Set margins to "Default" and enable "Background graphics".</p>
+</div>
+</body>
+</html>
