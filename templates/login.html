@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITSM — Sign In</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #0f172a;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Animated background blobs */
+body::before, body::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.15;
+  animation: float 10s ease-in-out infinite;
+}
+body::before {
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, #6366f1, #8b5cf6);
+  top: -150px; left: -100px;
+}
+body::after {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, #14b8a6, #3b82f6);
+  bottom: -150px; right: -100px;
+  animation-delay: -5s;
+}
+@keyframes float {
+  0%,100% { transform: translate(0,0) scale(1); }
+  50% { transform: translate(30px, 20px) scale(1.05); }
+}
+
+.login-wrapper {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  padding: 20px;
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.brand-logo {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+}
+.brand h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: #f1f5f9;
+  letter-spacing: -0.5px;
+}
+.brand p {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+.card {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 20px;
+  padding: 36px 40px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.form-group {
+  margin-bottom: 18px;
+}
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 7px;
+}
+.input-wrapper {
+  position: relative;
+}
+.input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 15px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+input {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  color: #f1f5f9;
+  border-radius: 10px;
+  padding: 12px 14px 12px 42px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+input::placeholder { color: #475569; }
+
+.btn-login {
+  width: 100%;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.btn-login:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(99,102,241,0.4); }
+.btn-login:active { transform: translateY(0); }
+.btn-login:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.btn-login .spinner {
+  display: none;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 0 auto;
+}
+.btn-login.loading .btn-text { display: none; }
+.btn-login.loading .spinner { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-msg {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-top: 14px;
+  display: none;
+  animation: shake 0.4s ease;
+}
+.error-msg.visible { display: block; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.demo-creds {
+  margin-top: 24px;
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.demo-creds h4 {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a5b4fc;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 10px;
+}
+.cred-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(99,102,241,0.1);
+  cursor: pointer;
+  transition: background 0.15s;
+  border-radius: 4px;
+  padding: 5px 6px;
+}
+.cred-row:last-child { border-bottom: none; }
+.cred-row:hover { background: rgba(99,102,241,0.08); }
+.cred-user { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+.cred-role { font-size: 10px; color: #64748b; }
+.cred-pass { font-size: 11px; color: #6366f1; font-family: monospace; }
+.cred-hint { font-size: 10px; color: #475569; margin-top: 8px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="login-wrapper">
+  <div class="brand">
+    <div class="brand-logo">🎫</div>
+    <h1>ITSM Dashboard</h1>
+    <p>Priority-based Ticket Management System</p>
+  </div>
+
+  <div class="card">
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label>Username</label>
+        <div class="input-wrapper">
+          <span class="input-icon">👤</span>
+          <input type="text" id="username" placeholder="Enter your username" autocomplete="username" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-wrapper">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+        </div>
+      </div>
+      <button type="submit" class="btn-login" id="loginBtn">
+        <span class="btn-text">Sign In →</span>
+        <div class="spinner"></div>
+      </button>
+      <div class="error-msg" id="errorMsg">Invalid username or password. Please try again.</div>
+    </form>
+
+    <div class="demo-creds">
+      <h4>Demo Credentials — click to fill</h4>
+      <div class="cred-row" onclick="fillCreds('admin','admin123')">
+        <div><div class="cred-user">admin</div><div class="cred-role">Administrator</div></div>
+        <div class="cred-pass">admin123</div>
+      </div>
+      <div class="cred-row" onclick="fillCreds('alice','alice123')">
+        <div><div class="cred-user">alice</div><div class="cred-role">Senior Agent</div></div>
+        <div class="cred-pass">alice123</div>
+      </div>
+      <div class="cred-row" onclick="fillCreds('bob','bob123')">
+        <div><div class="cred-user">bob</div><div class="cred-role">Agent</div></div>
+        <div class="cred-pass">bob123</div>
+      </div>
+      <div class="cred-row" onclick="fillCreds('carol','carol123')">
+        <div><div class="cred-user">carol</div><div class="cred-role">Agent</div></div>
+        <div class="cred-pass">carol123</div>
+      </div>
+      <div class="cred-row" onclick="fillCreds('david','david123')">
+        <div><div class="cred-user">david</div><div class="cred-role">Junior Agent</div></div>
+        <div class="cred-pass">david123</div>
+      </div>
+      <div class="cred-hint">Click any row to auto-fill credentials</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function fillCreds(user, pass) {
+  document.getElementById('username').value = user;
+  document.getElementById('password').value = pass;
+  document.getElementById('errorMsg').classList.remove('visible');
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('errorMsg');
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  btn.classList.add('loading');
+  btn.disabled = true;
+  err.classList.remove('visible');
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!res.ok) throw new Error('Invalid credentials');
+    const data = await res.json();
+    localStorage.setItem('itsm_token', data.token);
+    localStorage.setItem('itsm_user', JSON.stringify(data.user));
+    window.location.href = '/dashboard';
+  } catch {
+    err.classList.add('visible');
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+}
+
+// Redirect if already logged in
+if (localStorage.getItem('itsm_token')) {
+  window.location.href = '/dashboard';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITSM Agent Dashboard — Priority Ticket Management</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #22263a;
+  --border: #2e3250;
+  --text: #e2e8f0;
+  --muted: #8892b0;
+  --p1: #ef4444;
+  --p2: #f97316;
+  --p3: #eab308;
+  --p4: #22c55e;
+  --blue: #3b82f6;
+  --purple: #8b5cf6;
+  --teal: #14b8a6;
+  --radius: 10px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; min-height: 100vh; overflow-x: hidden; }
+
+/* HEADER */
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 20px; position: sticky; top: 0; z-index: 100; }
+header h1 { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+header h1 span { color: var(--blue); }
+.header-stats { display: flex; gap: 16px; margin-left: auto; }
+.stat-pill { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.stat-pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+.live-badge { background: #ef444422; border: 1px solid #ef444466; color: #ef4444; border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 600; animation: pulse-border 2s infinite; }
+@keyframes pulse-border { 0%,100%{box-shadow:0 0 0 0 #ef444433} 50%{box-shadow:0 0 0 4px #ef444400} }
+.auto-toggle { background: var(--blue); color: white; border: none; border-radius: 6px; padding: 5px 12px; font-size: 12px; cursor: pointer; font-weight: 600; }
+.auto-toggle.paused { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+/* LAYOUT */
+.layout { display: grid; grid-template-columns: 280px 1fr 300px; gap: 0; height: calc(100vh - 53px); overflow: hidden; }
+.panel { overflow-y: auto; padding: 16px; }
+.panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.panel-title .count-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 2px 7px; font-size: 10px; color: var(--text); }
+
+/* LEFT PANEL — BUCKETS */
+.left-panel { background: var(--surface); border-right: 1px solid var(--border); }
+.bucket { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; transition: all 0.3s; }
+.bucket-header { padding: 8px 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.priority-badge { font-size: 10px; font-weight: 800; border-radius: 4px; padding: 2px 7px; letter-spacing: 0.5px; }
+.p1-badge { background: #ef444422; color: var(--p1); border: 1px solid #ef444444; }
+.p2-badge { background: #f9731622; color: var(--p2); border: 1px solid #f9731644; }
+.p3-badge { background: #eab30822; color: var(--p3); border: 1px solid #eab30844; }
+.p4-badge { background: #22c55e22; color: var(--p4); border: 1px solid #22c55e44; }
+.bucket-label { font-size: 11px; font-weight: 600; color: var(--text); }
+.bucket-count { margin-left: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; }
+.bucket-body { padding: 6px; max-height: 200px; overflow-y: auto; }
+.bucket-ticket { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-bottom: 5px; cursor: default; transition: all 0.2s; position: relative; }
+.bucket-ticket:last-child { margin-bottom: 0; }
+.bucket-ticket .tkt-id { font-size: 10px; color: var(--muted); font-family: monospace; }
+.bucket-ticket .tkt-title { font-size: 12px; color: var(--text); margin: 2px 0; line-height: 1.3; }
+.bucket-ticket .tkt-type { font-size: 10px; color: var(--muted); }
+.known-fix-flag { background: #8b5cf622; border: 1px solid #8b5cf644; color: #a78bfa; border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 600; margin-left: 6px; }
+.p1-border { border-left: 3px solid var(--p1) !important; }
+.p2-border { border-left: 3px solid var(--p2) !important; }
+.p3-border { border-left: 3px solid var(--p3) !important; }
+.p4-border { border-left: 3px solid var(--p4) !important; }
+.empty-bucket { text-align: center; color: var(--muted); font-size: 11px; padding: 12px 0; }
+
+/* ADD TICKET FORM */
+.add-ticket-form { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-top: 10px; }
+.form-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+select, input { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 6px 10px; font-size: 12px; width: 100%; margin-bottom: 6px; outline: none; }
+select:focus, input:focus { border-color: var(--blue); }
+option { background: var(--surface); }
+.btn { border: none; border-radius: 6px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: var(--blue); color: white; width: 100%; }
+.btn-primary:hover { background: #2563eb; }
+.btn-simulate { background: var(--purple); color: white; width: 100%; margin-top: 6px; }
+.btn-simulate:hover { background: #7c3aed; }
+
+/* CENTER PANEL — AGENTS */
+.center-panel { overflow-y: auto; padding: 16px; background: var(--bg); }
+.agents-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.agent-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: all 0.3s; }
+.agent-card.highlight { border-color: var(--blue); box-shadow: 0 0 0 2px #3b82f622; }
+.agent-header { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.agent-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: white; flex-shrink: 0; }
+.agent-info { flex: 1; min-width: 0; }
+.agent-name { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-role { font-size: 10px; color: var(--muted); }
+.agent-load { display: flex; align-items: center; gap: 6px; }
+.load-bar { height: 4px; border-radius: 2px; background: var(--surface2); width: 50px; overflow: hidden; }
+.load-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+.load-text { font-size: 10px; font-weight: 700; }
+.load-0 .load-fill { width: 0%; background: var(--p4); }
+.load-1 .load-fill { width: 50%; background: var(--p3); }
+.load-2 .load-fill { width: 100%; background: var(--p1); }
+.load-0 .load-text { color: var(--muted); }
+.load-1 .load-text { color: var(--p3); }
+.load-2 .load-text { color: var(--p1); }
+.need-tickets-indicator { font-size: 10px; background: #3b82f622; border: 1px solid #3b82f644; color: var(--blue); border-radius: 4px; padding: 1px 6px; animation: blink 1.5s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.agent-body { padding: 10px; min-height: 80px; }
+.no-tickets { display: flex; align-items: center; justify-content: center; height: 60px; color: var(--muted); font-size: 11px; }
+
+/* TICKET CARD (in agent) */
+.ticket-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; transition: all 0.3s; position: relative; overflow: hidden; }
+.ticket-card:last-child { margin-bottom: 0; }
+.ticket-card.known-res { border-color: #8b5cf666; background: #8b5cf608; }
+.ticket-card.resolving { animation: resolveAnim 0.6s forwards; }
+@keyframes resolveAnim { 0%{opacity:1;transform:translateX(0)} 100%{opacity:0;transform:translateX(40px)} }
+.ticket-card.entering { animation: enterAnim 0.4s forwards; }
+@keyframes enterAnim { 0%{opacity:0;transform:translateY(-10px)} 100%{opacity:1;transform:translateY(0)} }
+.tc-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.tc-id { font-size: 10px; font-family: monospace; color: var(--muted); }
+.tc-title { font-size: 12px; color: var(--text); line-height: 1.4; margin-bottom: 6px; }
+.tc-type { font-size: 10px; color: var(--muted); margin-bottom: 8px; }
+.tc-actions { display: flex; gap: 6px; }
+.btn-resolve { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 5px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-resolve:hover { background: var(--p4); border-color: var(--p4); color: #0f1117; }
+.btn-known-fix { background: #8b5cf622; border: 1px solid #8b5cf666; color: #c4b5fd; border-radius: 5px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px; }
+.btn-known-fix:hover { background: #8b5cf644; }
+.btn-known-fix .flash { font-size: 10px; }
+.known-tag { background: #8b5cf622; border: 1px solid #8b5cf644; color: #a78bfa; border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 600; }
+.tc-elapsed { font-size: 10px; color: var(--muted); margin-left: auto; }
+
+/* RIGHT PANEL — ACTIVITY */
+.right-panel { background: var(--surface); border-left: 1px solid var(--border); overflow-y: auto; padding: 16px; }
+.activity-log { }
+.activity-item { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; display: flex; gap: 8px; align-items: flex-start; animation: fadeIn 0.3s; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+.activity-icon { font-size: 12px; margin-top: 1px; flex-shrink: 0; }
+.activity-text { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.activity-text strong { color: var(--text); }
+.activity-time { font-size: 10px; color: var(--border); margin-top: 2px; }
+.activity-assign { border-left: 2px solid var(--blue); }
+.activity-resolve { border-left: 2px solid var(--p4); }
+.activity-new { border-left: 2px solid var(--purple); }
+.activity-known { border-left: 2px solid #8b5cf6; }
+
+/* KB PANEL */
+.kb-panel { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 14px; }
+.kb-item { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.kb-item:last-child { border-bottom: none; }
+.kb-type { font-size: 11px; color: var(--text); }
+.kb-count { font-size: 11px; font-weight: 700; color: var(--blue); background: #3b82f622; border-radius: 10px; padding: 1px 8px; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; animation: fadeIn 0.2s; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; max-width: 480px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+.modal-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.modal-icon { font-size: 20px; }
+.modal-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.modal-subtitle { font-size: 11px; color: var(--muted); }
+.resolution-box { background: var(--bg); border: 1px solid #8b5cf666; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+.resolution-box h4 { font-size: 11px; font-weight: 700; color: #a78bfa; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.resolution-box p { font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; }
+.modal-ticket-info { background: var(--surface2); border-radius: 6px; padding: 10px; margin-bottom: 16px; }
+.modal-ticket-info .row { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; font-size: 12px; }
+.modal-ticket-info .row:last-child { margin-bottom: 0; }
+.modal-ticket-info .label { color: var(--muted); min-width: 60px; }
+.modal-ticket-info .val { color: var(--text); font-weight: 600; }
+.modal-actions { display: flex; gap: 8px; }
+.btn-apply { background: var(--p4); color: #0f1117; border: none; border-radius: 6px; padding: 9px 18px; font-size: 13px; font-weight: 700; cursor: pointer; flex: 1; transition: all 0.2s; }
+.btn-apply:hover { background: #16a34a; }
+.btn-cancel { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 9px 18px; font-size: 12px; cursor: pointer; }
+.btn-cancel:hover { color: var(--text); }
+
+/* TOAST */
+.toast-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 500; pointer-events: none; }
+.toast { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--text); max-width: 280px; animation: toastIn 0.3s; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+.toast.assign { border-left: 3px solid var(--blue); }
+.toast.resolve { border-left: 3px solid var(--p4); }
+.toast.known { border-left: 3px solid #8b5cf6; }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+@keyframes toastOut { from{opacity:1;transform:translateX(0)} to{opacity:0;transform:translateX(20px)} }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* RESOLVE MANUAL MODAL */
+.manual-resolve-area { margin-bottom: 16px; }
+.manual-resolve-area textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 12px; resize: vertical; min-height: 80px; outline: none; font-family: inherit; }
+.manual-resolve-area textarea:focus { border-color: var(--blue); }
+.manual-resolve-area label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 5px; }
+
+/* STATS BAR */
+.stats-bar { display: flex; gap: 12px; margin-bottom: 14px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; flex: 1; }
+.stat-card .sv { font-size: 22px; font-weight: 800; color: var(--text); }
+.stat-card .sl { font-size: 10px; color: var(--muted); margin-top: 1px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ITSM <span>Agent</span> Dashboard</h1>
+  <span class="live-badge">● LIVE</span>
+  <div class="header-stats">
+    <div class="stat-pill"><span class="dot" style="background:#22c55e"></span><span id="hdr-resolved">0</span> Resolved</div>
+    <div class="stat-pill"><span class="dot" style="background:#3b82f6"></span><span id="hdr-active">0</span> Active</div>
+    <div class="stat-pill"><span class="dot" style="background:#f97316"></span><span id="hdr-bucket">0</span> In Queue</div>
+  </div>
+  <button class="auto-toggle" id="autoToggle" onclick="toggleAuto()">⏸ Pause Auto-Assign</button>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: BUCKETS + ADD FORM -->
+  <div class="panel left-panel" id="leftPanel">
+    <div class="panel-title">Priority Buckets <span class="count-badge" id="totalBucket">0</span></div>
+
+    <!-- P1 -->
+    <div class="bucket" id="bucket-P1">
+      <div class="bucket-header">
+        <span class="priority-badge p1-badge">P1</span>
+        <span class="bucket-label">CRITICAL</span>
+        <span class="bucket-count" id="cnt-P1">0</span>
+      </div>
+      <div class="bucket-body" id="body-P1"><div class="empty-bucket">No tickets</div></div>
+    </div>
+    <!-- P2 -->
+    <div class="bucket" id="bucket-P2">
+      <div class="bucket-header">
+        <span class="priority-badge p2-badge">P2</span>
+        <span class="bucket-label">HIGH</span>
+        <span class="bucket-count" id="cnt-P2">0</span>
+      </div>
+      <div class="bucket-body" id="body-P2"><div class="empty-bucket">No tickets</div></div>
+    </div>
+    <!-- P3 -->
+    <div class="bucket" id="bucket-P3">
+      <div class="bucket-header">
+        <span class="priority-badge p3-badge">P3</span>
+        <span class="bucket-label">MEDIUM</span>
+        <span class="bucket-count" id="cnt-P3">0</span>
+      </div>
+      <div class="bucket-body" id="body-P3"><div class="empty-bucket">No tickets</div></div>
+    </div>
+    <!-- P4 -->
+    <div class="bucket" id="bucket-P4">
+      <div class="bucket-header">
+        <span class="priority-badge p4-badge">P4</span>
+        <span class="bucket-label">LOW</span>
+        <span class="bucket-count" id="cnt-P4">0</span>
+      </div>
+      <div class="bucket-body" id="body-P4"><div class="empty-bucket">No tickets</div></div>
+    </div>
+
+    <!-- ADD TICKET -->
+    <div class="add-ticket-form">
+      <div class="form-title">+ Incoming Ticket</div>
+      <select id="newType">
+        <option value="">— Select Issue Type —</option>
+        <option>VPN Issue</option>
+        <option>Email Issue</option>
+        <option>Password Reset</option>
+        <option>Printer Issue</option>
+        <option>Performance Issue</option>
+        <option>Software Error</option>
+        <option>Network Drive Issue</option>
+        <option>BSOD / System Crash</option>
+        <option>Access Denied</option>
+        <option>Hardware Failure</option>
+      </select>
+      <select id="newPriority">
+        <option value="P1">P1 — Critical</option>
+        <option value="P2">P2 — High</option>
+        <option value="P3" selected>P3 — Medium</option>
+        <option value="P4">P4 — Low</option>
+      </select>
+      <button class="btn btn-primary" onclick="submitNewTicket()">Add to Queue</button>
+      <button class="btn btn-simulate" onclick="simulateBurst()">⚡ Simulate Burst (5 tickets)</button>
+    </div>
+  </div>
+
+  <!-- CENTER: AGENTS -->
+  <div class="panel center-panel" id="centerPanel">
+    <div class="stats-bar">
+      <div class="stat-card"><div class="sv" id="sc-resolved">0</div><div class="sl">Tickets Resolved</div></div>
+      <div class="stat-card"><div class="sv" id="sc-active">0</div><div class="sl">Currently Active</div></div>
+      <div class="stat-card"><div class="sv" id="sc-kb">0</div><div class="sl">KB Resolutions</div></div>
+    </div>
+    <div class="panel-title">Agent Workload <span style="color:var(--muted);font-weight:400;font-size:10px;text-transform:none;letter-spacing:0">&nbsp;— Auto-assigns when &lt; 2 active tickets</span></div>
+    <div class="agents-grid" id="agentsGrid"></div>
+  </div>
+
+  <!-- RIGHT: ACTIVITY + KB -->
+  <div class="panel right-panel" id="rightPanel">
+    <div class="panel-title">Knowledge Base <span class="count-badge" id="kbCount">0</span></div>
+    <div class="kb-panel" id="kbPanel"><div style="color:var(--muted);font-size:11px;text-align:center;padding:8px 0">No resolutions yet</div></div>
+
+    <div class="panel-title" style="margin-top:8px">Activity Feed</div>
+    <div class="activity-log" id="activityLog"></div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-icon" id="modalIcon">⚡</span>
+      <div>
+        <div class="modal-title" id="modalTitle">Known Resolution Found</div>
+        <div class="modal-subtitle" id="modalSubtitle"></div>
+      </div>
+    </div>
+    <div class="modal-ticket-info" id="modalTicketInfo"></div>
+    <div id="modalResolutionArea"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  KNOWLEDGE BASE — pre-loaded resolutions
+// ============================================================
+const KB = {
+  'VPN Issue': {
+    resolution: `1. Restart Cisco AnyConnect / GlobalProtect service\n2. Run: ipconfig /flushdns\n3. Clear VPN credential cache\n4. Reconnect using correct server URL\n5. If persists: reinstall VPN client`,
+    resolvedCount: 0
+  },
+  'Email Issue': {
+    resolution: `1. Remove and re-add Exchange/O365 account in Outlook\n2. Check autodiscover: Test-OutlookWebServices\n3. Verify mailbox quota not exceeded\n4. Run Outlook /cleanprofile if OST corrupted\n5. Restart Microsoft Exchange Autodiscover service`,
+    resolvedCount: 0
+  },
+  'Password Reset': {
+    resolution: `1. Open Active Directory Users & Computers\n2. Locate user account → Right-click → Reset Password\n3. Enable "User must change password at next logon"\n4. Unlock account if locked out\n5. Notify user via secondary email/phone`,
+    resolvedCount: 0
+  },
+  'Printer Issue': {
+    resolution: `1. Run: net stop spooler && del /Q /F /S "%systemroot%\\System32\\spool\\PRINTERS\\*"\n2. Run: net start spooler\n3. Remove and re-add printer from Devices\n4. Update/reinstall printer driver\n5. Check network printer IP has not changed`,
+    resolvedCount: 0
+  },
+  'Performance Issue': {
+    resolution: `1. Run Disk Cleanup + Defragment (HDD only)\n2. Disable unnecessary startup programs (msconfig)\n3. Run: sfc /scannow to fix system files\n4. Check RAM usage — close memory-heavy processes\n5. Scan for malware: Windows Defender full scan`,
+    resolvedCount: 0
+  }
+};
+
+// ============================================================
+//  TICKET TYPES DATA
+// ============================================================
+const TICKET_TYPES = [
+  { type: 'VPN Issue',         titles: ['VPN not connecting from home', 'Cannot access corporate VPN', 'VPN drops every few minutes', 'VPN tunnel keeps timing out'] },
+  { type: 'Email Issue',       titles: ['Outlook not syncing emails', 'Cannot send attachments >10MB', 'Calendar not syncing to mobile', 'Missing emails after migration'] },
+  { type: 'Password Reset',    titles: ['Account locked out after 3 attempts', 'Forgot domain password', 'Password expired cannot login', 'MFA token not working'] },
+  { type: 'Printer Issue',     titles: ['Shared printer showing offline', 'Print jobs stuck in queue', 'Cannot install network printer', 'Printer prints blank pages'] },
+  { type: 'Performance Issue', titles: ['Laptop extremely slow at startup', 'Teams calls freezing every call', 'High CPU usage from svchost', 'RAM usage at 95% constantly'] },
+  { type: 'Software Error',    titles: ['Office 365 activation failing', 'Adobe crashes on launch', 'AutoCAD license server error', 'SAP connection timeout'] },
+  { type: 'Network Drive Issue', titles: ['Z: drive not mapping on login', 'Cannot access shared folder', 'Network drive permissions error', 'DFS path not resolving'] },
+  { type: 'BSOD / System Crash', titles: ['BSOD: IRQL_NOT_LESS_OR_EQUAL', 'System restarts randomly', 'Blue screen: MEMORY_MANAGEMENT', 'Kernel panic on startup'] },
+  { type: 'Access Denied',     titles: ['Cannot access SharePoint folder', 'AD group missing permissions', 'Blocked from network share', 'Admin rights not granted'] },
+  { type: 'Hardware Failure',  titles: ['Laptop battery not charging', 'Monitor flickering badly', 'USB ports not recognizing devices', 'Keyboard keys not working'] },
+];
+
+// ============================================================
+//  AGENTS
+// ============================================================
+const AGENTS = [
+  { id: 1, name: 'Alice Chen',    role: 'Senior Agent',  color: '#3b82f6', initials: 'AC', tickets: [] },
+  { id: 2, name: 'Bob Martinez',  role: 'Agent',         color: '#8b5cf6', initials: 'BM', tickets: [] },
+  { id: 3, name: 'Carol Smith',   role: 'Agent',         color: '#14b8a6', initials: 'CS', tickets: [] },
+  { id: 4, name: 'David Kumar',   role: 'Junior Agent',  color: '#f97316', initials: 'DK', tickets: [] },
+];
+
+// ============================================================
+//  STATE
+// ============================================================
+let buckets = { P1: [], P2: [], P3: [], P4: [] };
+let activityLog = [];
+let ticketCounter = 100;
+let resolvedTotal = 0;
+let autoRunning = true;
+let autoInterval = null;
+let pendingModalTicket = null;
+let pendingModalAgent = null;
+let modalMode = null; // 'known' | 'manual'
+
+// ============================================================
+//  TICKET FACTORY
+// ============================================================
+function makeTicket(type, priority) {
+  const td = TICKET_TYPES.find(t => t.type === type) || TICKET_TYPES[Math.floor(Math.random() * TICKET_TYPES.length)];
+  const actualType = td.type;
+  const titles = td.titles;
+  const title = titles[Math.floor(Math.random() * titles.length)];
+  const hasKB = !!KB[actualType];
+  return {
+    id: `TKT-${++ticketCounter}`,
+    title,
+    type: actualType,
+    priority: priority || randomPriority(),
+    status: 'queued',
+    assigneeId: null,
+    createdAt: Date.now(),
+    hasKnownResolution: hasKB,
+  };
+}
+
+function randomPriority() {
+  const r = Math.random();
+  if (r < 0.15) return 'P1';
+  if (r < 0.40) return 'P2';
+  if (r < 0.75) return 'P3';
+  return 'P4';
+}
+
+// ============================================================
+//  CORE ACTIONS
+// ============================================================
+function addToBucket(ticket) {
+  buckets[ticket.priority].push(ticket);
+  logActivity('new', `New ticket <strong>${ticket.id}</strong> added to ${ticket.priority} queue — ${ticket.type}` + (ticket.hasKnownResolution ? ' <span style="color:#a78bfa">⚡ Known fix available</span>' : ''));
+  if (ticket.hasKnownResolution) {
+    showToast(`⚡ ${ticket.id} has a known resolution`, 'known');
+  }
+  renderAll();
+}
+
+function getHighestPriorityTicket() {
+  for (const p of ['P1','P2','P3','P4']) {
+    if (buckets[p].length > 0) {
+      return { ticket: buckets[p].shift(), priority: p };
+    }
+  }
+  return null;
+}
+
+function assignTicket(ticket, agent) {
+  ticket.status = 'assigned';
+  ticket.assigneeId = agent.id;
+  ticket.assignedAt = Date.now();
+  agent.tickets.push(ticket);
+  logActivity('assign', `Auto-assigned <strong>${ticket.id}</strong> to <strong>${agent.name}</strong> [${ticket.priority}]`);
+  showToast(`📋 ${ticket.id} → ${agent.name}`, 'assign');
+  renderAll();
+  // Highlight agent card briefly
+  setTimeout(() => {
+    const card = document.getElementById(`agent-${agent.id}`);
+    if (card) { card.classList.add('highlight'); setTimeout(() => card.classList.remove('highlight'), 1500); }
+  }, 50);
+}
+
+function runAutoAssign() {
+  if (!autoRunning) return;
+  let assigned = false;
+  for (const agent of AGENTS) {
+    while (agent.tickets.length < 2) {
+      const result = getHighestPriorityTicket();
+      if (!result) break;
+      assignTicket(result.ticket, agent);
+      assigned = true;
+    }
+  }
+  if (assigned) renderAll();
+}
+
+function resolveTicket(ticketId, agentId, resolution) {
+  const agent = AGENTS.find(a => a.id === agentId);
+  if (!agent) return;
+  const idx = agent.tickets.findIndex(t => t.id === ticketId);
+  if (idx === -1) return;
+  const ticket = agent.tickets[idx];
+
+  // Add to KB if new type
+  if (resolution && !KB[ticket.type]) {
+    KB[ticket.type] = { resolution, resolvedCount: 0 };
+  }
+  if (KB[ticket.type]) KB[ticket.type].resolvedCount++;
+
+  // Animate out
+  const cardEl = document.getElementById(`tc-${ticketId}`);
+  if (cardEl) {
+    cardEl.classList.add('resolving');
+    setTimeout(() => {
+      agent.tickets.splice(idx, 1);
+      resolvedTotal++;
+      logActivity('resolve', `<strong>${ticket.id}</strong> resolved by <strong>${agent.name}</strong> — ${ticket.type}`);
+      showToast(`✅ ${ticket.id} resolved`, 'resolve');
+      renderAll();
+      runAutoAssign(); // Check if agent needs more tickets
+    }, 550);
+  } else {
+    agent.tickets.splice(idx, 1);
+    resolvedTotal++;
+    logActivity('resolve', `<strong>${ticket.id}</strong> resolved by <strong>${agent.name}</strong>`);
+    showToast(`✅ ${ticket.id} resolved`, 'resolve');
+    renderAll();
+    runAutoAssign();
+  }
+}
+
+// ============================================================
+//  UI ACTIONS
+// ============================================================
+function clickKnownFix(ticketId, agentId) {
+  const agent = AGENTS.find(a => a.id === agentId);
+  const ticket = agent && agent.tickets.find(t => t.id === ticketId);
+  if (!ticket) return;
+  pendingModalTicket = ticket;
+  pendingModalAgent = agent;
+  modalMode = 'known';
+  showModal(ticket, agent, KB[ticket.type]);
+}
+
+function clickManualResolve(ticketId, agentId) {
+  const agent = AGENTS.find(a => a.id === agentId);
+  const ticket = agent && agent.tickets.find(t => t.id === ticketId);
+  if (!ticket) return;
+  pendingModalTicket = ticket;
+  pendingModalAgent = agent;
+  modalMode = 'manual';
+  showManualResolveModal(ticket, agent);
+}
+
+function showModal(ticket, agent, kbEntry) {
+  document.getElementById('modalIcon').textContent = '⚡';
+  document.getElementById('modalTitle').textContent = 'Known Resolution Found';
+  document.getElementById('modalSubtitle').textContent = `This issue type has been resolved before (${kbEntry.resolvedCount} time${kbEntry.resolvedCount !== 1 ? 's' : ''})`;
+  document.getElementById('modalTicketInfo').innerHTML = `
+    <div class="row"><span class="label">Ticket:</span><span class="val">${ticket.id}</span></div>
+    <div class="row"><span class="label">Type:</span><span class="val">${ticket.type}</span></div>
+    <div class="row"><span class="label">Priority:</span><span class="val">${ticket.priority}</span></div>
+    <div class="row"><span class="label">Agent:</span><span class="val">${agent.name}</span></div>
+    <div class="row"><span class="label">Issue:</span><span class="val" style="color:var(--muted)">${ticket.title}</span></div>
+  `;
+  document.getElementById('modalResolutionArea').innerHTML = `
+    <div class="resolution-box">
+      <h4>Resolution Steps</h4>
+      <p>${kbEntry.resolution}</p>
+    </div>
+  `;
+  document.getElementById('modalActions').innerHTML = `
+    <button class="btn-apply" onclick="applyKnownResolution()">✅ Apply Resolution &amp; Close Ticket</button>
+    <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+  `;
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function showManualResolveModal(ticket, agent) {
+  document.getElementById('modalIcon').textContent = '🔧';
+  document.getElementById('modalTitle').textContent = 'Resolve Ticket';
+  document.getElementById('modalSubtitle').textContent = 'Enter resolution details to close this ticket';
+  document.getElementById('modalTicketInfo').innerHTML = `
+    <div class="row"><span class="label">Ticket:</span><span class="val">${ticket.id}</span></div>
+    <div class="row"><span class="label">Type:</span><span class="val">${ticket.type}</span></div>
+    <div class="row"><span class="label">Agent:</span><span class="val">${agent.name}</span></div>
+    <div class="row"><span class="label">Issue:</span><span class="val" style="color:var(--muted)">${ticket.title}</span></div>
+  `;
+  document.getElementById('modalResolutionArea').innerHTML = `
+    <div class="manual-resolve-area">
+      <label>Resolution Notes (will be saved to Knowledge Base for future use)</label>
+      <textarea id="resolutionNotes" placeholder="Describe the steps taken to resolve this issue..."></textarea>
+    </div>
+  `;
+  document.getElementById('modalActions').innerHTML = `
+    <button class="btn-apply" onclick="applyManualResolution()">✅ Resolve &amp; Save to KB</button>
+    <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+  `;
+  document.getElementById('modalOverlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('resolutionNotes') && document.getElementById('resolutionNotes').focus(), 100);
+}
+
+function applyKnownResolution() {
+  if (!pendingModalTicket || !pendingModalAgent) return;
+  closeModal();
+  resolveTicket(pendingModalTicket.id, pendingModalAgent.id, null);
+}
+
+function applyManualResolution() {
+  const notes = document.getElementById('resolutionNotes').value.trim();
+  if (!notes) { alert('Please enter resolution notes.'); return; }
+  closeModal();
+  resolveTicket(pendingModalTicket.id, pendingModalAgent.id, notes);
+}
+
+function closeModal(event) {
+  if (event && event.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').style.display = 'none';
+  pendingModalTicket = null;
+  pendingModalAgent = null;
+}
+
+function toggleAuto() {
+  autoRunning = !autoRunning;
+  const btn = document.getElementById('autoToggle');
+  if (autoRunning) {
+    btn.textContent = '⏸ Pause Auto-Assign';
+    btn.classList.remove('paused');
+    logActivity('assign', 'Auto-assignment <strong>resumed</strong>');
+  } else {
+    btn.textContent = '▶ Resume Auto-Assign';
+    btn.classList.add('paused');
+    logActivity('assign', 'Auto-assignment <strong>paused</strong>');
+  }
+}
+
+function submitNewTicket() {
+  const type = document.getElementById('newType').value;
+  const priority = document.getElementById('newPriority').value;
+  if (!type) { showToast('Please select an issue type', 'known'); return; }
+  const t = makeTicket(type, priority);
+  addToBucket(t);
+  document.getElementById('newType').value = '';
+  runAutoAssign();
+}
+
+function simulateBurst() {
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => {
+      const td = TICKET_TYPES[Math.floor(Math.random() * TICKET_TYPES.length)];
+      const t = makeTicket(td.type);
+      addToBucket(t);
+    }, i * 200);
+  }
+  setTimeout(() => runAutoAssign(), 1200);
+}
+
+// ============================================================
+//  RENDER
+// ============================================================
+function renderAll() {
+  renderBuckets();
+  renderAgents();
+  renderKB();
+  renderActivityLog();
+  updateHeaderStats();
+}
+
+function renderBuckets() {
+  for (const p of ['P1','P2','P3','P4']) {
+    const body = document.getElementById(`body-${p}`);
+    const cnt = document.getElementById(`cnt-${p}`);
+    cnt.textContent = buckets[p].length;
+    if (buckets[p].length === 0) {
+      body.innerHTML = '<div class="empty-bucket">No tickets</div>';
+    } else {
+      body.innerHTML = buckets[p].map(t => `
+        <div class="bucket-ticket ${p.toLowerCase()}-border">
+          <div style="display:flex;align-items:center;gap:4px">
+            <span class="tkt-id">${t.id}</span>
+            ${t.hasKnownResolution ? '<span class="known-fix-flag">⚡ Known Fix</span>' : ''}
+          </div>
+          <div class="tkt-title">${t.title}</div>
+          <div class="tkt-type">${t.type}</div>
+        </div>
+      `).join('');
+    }
+  }
+  const total = Object.values(buckets).reduce((s,b) => s + b.length, 0);
+  document.getElementById('totalBucket').textContent = total;
+}
+
+function renderAgents() {
+  const grid = document.getElementById('agentsGrid');
+  grid.innerHTML = AGENTS.map(agent => {
+    const count = agent.tickets.length;
+    const needsTickets = count < 2;
+    return `
+      <div class="agent-card" id="agent-${agent.id}">
+        <div class="agent-header">
+          <div class="agent-avatar" style="background:${agent.color}">${agent.initials}</div>
+          <div class="agent-info">
+            <div class="agent-name">${agent.name}</div>
+            <div class="agent-role">${agent.role}</div>
+          </div>
+          <div class="agent-load">
+            <div class="load-bar load-${count}"><div class="load-fill"></div></div>
+            <span class="load-text load-${count}">${count}/2</span>
+            ${needsTickets && Object.values(buckets).some(b => b.length > 0) ? '<span class="need-tickets-indicator">pulling...</span>' : ''}
+          </div>
+        </div>
+        <div class="agent-body">
+          ${count === 0
+            ? '<div class="no-tickets">No active tickets</div>'
+            : agent.tickets.map(t => renderTicketCard(t, agent)).join('')
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTicketCard(t, agent) {
+  const hasKB = !!KB[t.type];
+  const elapsed = Math.floor((Date.now() - (t.assignedAt || t.createdAt)) / 60000);
+  const elapsedStr = elapsed < 1 ? 'just now' : `${elapsed}m ago`;
+  return `
+    <div class="ticket-card ${hasKB ? 'known-res' : ''} entering" id="tc-${t.id}">
+      <div class="tc-top">
+        <span class="priority-badge ${t.priority.toLowerCase()}-badge">${t.priority}</span>
+        <span class="tc-id">${t.id}</span>
+        ${hasKB ? '<span class="known-tag">⚡ Known Fix</span>' : ''}
+        <span class="tc-elapsed">${elapsedStr}</span>
+      </div>
+      <div class="tc-title">${t.title}</div>
+      <div class="tc-type">${t.type}</div>
+      <div class="tc-actions">
+        ${hasKB
+          ? `<button class="btn-known-fix" onclick="clickKnownFix('${t.id}', ${agent.id})"><span class="flash">⚡</span> Apply Known Fix</button>`
+          : `<button class="btn-resolve" onclick="clickManualResolve('${t.id}', ${agent.id})">Resolve</button>`
+        }
+      </div>
+    </div>
+  `;
+}
+
+function renderKB() {
+  const panel = document.getElementById('kbPanel');
+  const entries = Object.entries(KB);
+  const resolved = entries.filter(([,v]) => v.resolvedCount > 0);
+  document.getElementById('kbCount').textContent = entries.length;
+  document.getElementById('sc-kb').textContent = entries.length;
+  if (resolved.length === 0) {
+    panel.innerHTML = '<div style="color:var(--muted);font-size:11px;text-align:center;padding:8px 0">Resolve tickets to populate KB</div>';
+  } else {
+    panel.innerHTML = resolved.sort((a,b) => b[1].resolvedCount - a[1].resolvedCount).map(([type, data]) => `
+      <div class="kb-item">
+        <span class="kb-type">${type}</span>
+        <span class="kb-count">${data.resolvedCount}x</span>
+      </div>
+    `).join('');
+  }
+}
+
+function renderActivityLog() {
+  const log = document.getElementById('activityLog');
+  const icons = { new: '🎫', assign: '📋', resolve: '✅', known: '⚡' };
+  log.innerHTML = activityLog.slice(0,30).map(a => `
+    <div class="activity-item activity-${a.type}">
+      <span class="activity-icon">${icons[a.type] || '•'}</span>
+      <div>
+        <div class="activity-text">${a.message}</div>
+        <div class="activity-time">${a.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateHeaderStats() {
+  const active = AGENTS.reduce((s, a) => s + a.tickets.length, 0);
+  const queued = Object.values(buckets).reduce((s, b) => s + b.length, 0);
+  document.getElementById('hdr-resolved').textContent = resolvedTotal;
+  document.getElementById('hdr-active').textContent = active;
+  document.getElementById('hdr-bucket').textContent = queued;
+  document.getElementById('sc-resolved').textContent = resolvedTotal;
+  document.getElementById('sc-active').textContent = active;
+}
+
+// ============================================================
+//  ACTIVITY LOG
+// ============================================================
+function logActivity(type, message) {
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-US', { hour12: false });
+  activityLog.unshift({ type, message, time });
+  if (activityLog.length > 100) activityLog.pop();
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+function showToast(message, type) {
+  const container = document.getElementById('toastContainer');
+  const div = document.createElement('div');
+  div.className = `toast ${type}`;
+  div.textContent = message;
+  container.appendChild(div);
+  setTimeout(() => { div.style.animation = 'toastOut 0.3s forwards'; setTimeout(() => div.remove(), 300); }, 3000);
+}
+
+// ============================================================
+//  INIT — Seed with realistic data
+// ============================================================
+function init() {
+  // Seed KB with some resolved counts
+  KB['VPN Issue'].resolvedCount = 12;
+  KB['Email Issue'].resolvedCount = 8;
+  KB['Password Reset'].resolvedCount = 24;
+  KB['Printer Issue'].resolvedCount = 6;
+  KB['Performance Issue'].resolvedCount = 3;
+
+  // Seed initial buckets
+  const seed = [
+    { type: 'VPN Issue',           priority: 'P1' },
+    { type: 'BSOD / System Crash', priority: 'P1' },
+    { type: 'Email Issue',         priority: 'P2' },
+    { type: 'Hardware Failure',    priority: 'P2' },
+    { type: 'Password Reset',      priority: 'P2' },
+    { type: 'Printer Issue',       priority: 'P3' },
+    { type: 'Network Drive Issue', priority: 'P3' },
+    { type: 'Performance Issue',   priority: 'P3' },
+    { type: 'Access Denied',       priority: 'P3' },
+    { type: 'Software Error',      priority: 'P4' },
+    { type: 'Performance Issue',   priority: 'P4' },
+  ];
+  seed.forEach(s => {
+    const t = makeTicket(s.type, s.priority);
+    buckets[t.priority].push(t);
+  });
+
+  logActivity('new', 'ITSM Dashboard started — <strong>auto-assignment active</strong>');
+
+  // Initial render
+  renderAll();
+
+  // Auto-assign: fill up agents on start
+  setTimeout(() => { runAutoAssign(); }, 500);
+
+  // Auto-assign loop every 4s
+  autoInterval = setInterval(() => {
+    if (autoRunning) {
+      for (const agent of AGENTS) {
+        if (agent.tickets.length < 2) {
+          const result = getHighestPriorityTicket();
+          if (result) assignTicket(result.ticket, agent);
+        }
+      }
+      renderAll();
+    }
+  }, 4000);
+
+  // Random incoming ticket every 12s
+  setInterval(() => {
+    if (Math.random() > 0.3) {
+      const td = TICKET_TYPES[Math.floor(Math.random() * TICKET_TYPES.length)];
+      const t = makeTicket(td.type);
+      addToBucket(t);
+    }
+  }, 12000);
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

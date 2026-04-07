@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITSM — Dashboard</title>
+<style>
+/* ============================================================ ROOT ============================================================ */
+:root {
+  --bg:       #0f172a;
+  --surface:  #1e293b;
+  --surface2: #263348;
+  --border:   #334155;
+  --text:     #f1f5f9;
+  --muted:    #94a3b8;
+  --dim:      #475569;
+  --accent:   #6366f1;
+  --p1: #ef4444; --p1-bg: rgba(239,68,68,.12);  --p1-bd: rgba(239,68,68,.3);
+  --p2: #f97316; --p2-bg: rgba(249,115,22,.12); --p2-bd: rgba(249,115,22,.3);
+  --p3: #f59e0b; --p3-bg: rgba(245,158,11,.12); --p3-bd: rgba(245,158,11,.3);
+  --p4: #22c55e; --p4-bg: rgba(34,197,94,.12);  --p4-bd: rgba(34,197,94,.3);
+  --green: #10b981; --blue: #3b82f6; --purple: #8b5cf6; --teal: #14b8a6;
+  --radius: 12px;
+  --sidebar-w: 240px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; }
+
+/* ============================================================ SIDEBAR ============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+.sidebar-brand {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.brand-text h2 { font-size: 14px; font-weight: 800; color: var(--text); }
+.brand-text p  { font-size: 10px; color: var(--muted); }
+
+.sidebar-section { padding: 14px 10px 6px; }
+.sidebar-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--dim); padding: 0 8px; margin-bottom: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 8px;
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  color: var(--muted); transition: all 0.15s;
+  position: relative; user-select: none;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(99,102,241,.15); color: var(--accent); }
+.nav-item .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+.nav-badge {
+  margin-left: auto; min-width: 20px; height: 18px;
+  background: var(--p1); color: white; border-radius: 9px;
+  font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  padding: 0 5px;
+}
+.nav-badge.blue { background: var(--blue); }
+.nav-badge.green { background: var(--green); }
+.nav-badge.hide { display: none; }
+
+.sidebar-divider { height: 1px; background: var(--border); margin: 8px 10px; }
+
+/* Agents mini list */
+.agents-mini { padding: 10px 10px 14px; margin-top: auto; border-top: 1px solid var(--border); }
+.agents-mini-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--dim); margin-bottom: 8px; }
+.agent-mini {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 4px; border-radius: 6px; cursor: default;
+  transition: background 0.1s;
+}
+.agent-mini:hover { background: var(--surface2); }
+.agent-avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: white; flex-shrink: 0;
+  position: relative;
+}
+.online-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green); border: 1.5px solid var(--surface);
+  position: absolute; bottom: 0; right: 0;
+}
+.offline-dot { background: var(--dim); }
+.agent-mini-info { flex: 1; min-width: 0; }
+.agent-mini-name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-mini-load { font-size: 10px; color: var(--muted); }
+.agent-mini-bar { width: 36px; height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+.agent-mini-bar .fill { height: 100%; border-radius: 2px; transition: width 0.4s; }
+
+/* ============================================================ MAIN LAYOUT ============================================================ */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+/* TOPBAR */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; gap: 14px;
+  flex-shrink: 0;
+}
+.topbar-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.topbar-subtitle { font-size: 12px; color: var(--muted); }
+.topbar-spacer { flex: 1; }
+.topbar-stats { display: flex; gap: 10px; align-items: center; }
+.ts-pill {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 11px; display: flex; align-items: center; gap: 5px;
+}
+.ts-pill .dot { width: 6px; height: 6px; border-radius: 50%; }
+.live-pill {
+  background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3);
+  color: #ef4444; border-radius: 20px; padding: 3px 10px;
+  font-size: 11px; font-weight: 700; animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.user-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 14px 4px 6px;
+  cursor: pointer;
+}
+.user-chip-avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: white;
+}
+.user-chip-name { font-size: 12px; font-weight: 600; }
+.user-chip-role { font-size: 10px; color: var(--muted); }
+.btn-logout {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--muted); border-radius: 8px; padding: 6px 12px;
+  font-size: 12px; cursor: pointer; transition: all 0.15s;
+}
+.btn-logout:hover { color: var(--text); border-color: var(--dim); }
+
+/* CONTENT AREA */
+.content-area { flex: 1; overflow-y: auto; padding: 22px 24px; }
+
+/* STATS ROW */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px;
+  display: flex; align-items: center; gap: 14px;
+}
+.stat-icon { font-size: 22px; }
+.stat-val { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
+.stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.stat-card.alert { border-color: var(--p1-bd); background: var(--p1-bg); }
+.stat-card.alert .stat-val { color: var(--p1); }
+
+/* SECTION HEADER */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.section-title { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.section-badge {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px 8px; font-size: 11px; color: var(--muted);
+}
+.btn-sm {
+  background: var(--accent); color: white; border: none;
+  border-radius: 7px; padding: 6px 14px; font-size: 12px;
+  font-weight: 600; cursor: pointer; transition: all 0.15s;
+}
+.btn-sm:hover { background: #4f46e5; }
+.btn-sm.ghost {
+  background: var(--surface2); color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-sm.ghost:hover { color: var(--text); }
+
+/* MY TICKETS GRID */
+.my-tickets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-bottom: 26px; }
+.no-tickets-msg {
+  grid-column: 1/-1;
+  background: var(--surface); border: 2px dashed var(--border);
+  border-radius: var(--radius); padding: 32px; text-align: center;
+  color: var(--muted);
+}
+.no-tickets-msg .nt-icon { font-size: 36px; margin-bottom: 10px; }
+.no-tickets-msg h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+
+/* TICKET CARD */
+.ticket-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  transition: box-shadow 0.2s, border-color 0.2s;
+  position: relative;
+}
+.ticket-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.3); border-color: var(--dim); }
+.ticket-card.has-kb { border-color: rgba(139,92,246,.4); background: rgba(139,92,246,.03); }
+.ticket-card.entering { animation: tcEnter 0.4s ease; }
+.ticket-card.leaving  { animation: tcLeave 0.4s ease forwards; }
+@keyframes tcEnter { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes tcLeave { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(50px); } }
+
+.tc-priority-stripe { height: 3px; }
+.tc-body { padding: 14px 16px; }
+.tc-top { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+.tc-jira-key {
+  font-size: 11px; font-family: monospace; font-weight: 700;
+  color: var(--accent); background: rgba(99,102,241,.1);
+  border-radius: 4px; padding: 2px 7px;
+}
+.tc-jira-key a { color: inherit; text-decoration: none; }
+.tc-jira-key a:hover { text-decoration: underline; }
+.priority-badge {
+  font-size: 10px; font-weight: 800; border-radius: 4px;
+  padding: 2px 7px; letter-spacing: 0.4px;
+}
+.pb-P1 { background: var(--p1-bg); color: var(--p1); border: 1px solid var(--p1-bd); }
+.pb-P2 { background: var(--p2-bg); color: var(--p2); border: 1px solid var(--p2-bd); }
+.pb-P3 { background: var(--p3-bg); color: var(--p3); border: 1px solid var(--p3-bd); }
+.pb-P4 { background: var(--p4-bg); color: var(--p4); border: 1px solid var(--p4-bd); }
+.kb-tag {
+  background: rgba(139,92,246,.15); color: #a78bfa;
+  border: 1px solid rgba(139,92,246,.3); border-radius: 4px;
+  font-size: 10px; font-weight: 700; padding: 2px 6px;
+  margin-left: auto;
+}
+.tc-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 5px; line-height: 1.4; }
+.tc-meta { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted); margin-bottom: 12px; flex-wrap: wrap; }
+.tc-meta .type-chip {
+  background: var(--surface2); border-radius: 4px;
+  padding: 2px 8px; color: var(--text); font-weight: 500;
+}
+.tc-footer { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.btn-known-fix {
+  flex: 1; background: rgba(139,92,246,.15); border: 1px solid rgba(139,92,246,.4);
+  color: #c4b5fd; border-radius: 7px; padding: 7px 10px; font-size: 12px;
+  font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+  transition: all 0.15s;
+}
+.btn-known-fix:hover { background: rgba(139,92,246,.3); }
+.btn-resolve {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border);
+  color: var(--muted); border-radius: 7px; padding: 7px 10px; font-size: 12px;
+  font-weight: 600; cursor: pointer; transition: all 0.15s;
+}
+.btn-resolve:hover { background: rgba(16,185,129,.15); border-color: rgba(16,185,129,.4); color: #6ee7b7; }
+
+/* PRIORITY BUCKETS */
+.buckets-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+.bucket-row {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.bucket-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; cursor: pointer;
+  user-select: none; transition: background 0.15s;
+}
+.bucket-head:hover { background: var(--surface2); }
+.bucket-toggle { font-size: 10px; color: var(--muted); transition: transform 0.2s; }
+.bucket-row.open .bucket-toggle { transform: rotate(90deg); }
+.bucket-count-pill {
+  margin-left: auto;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px 10px;
+  font-size: 12px; font-weight: 700;
+}
+.bucket-body { display: none; border-top: 1px solid var(--border); }
+.bucket-row.open .bucket-body { display: block; }
+.bucket-tickets { padding: 8px; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
+.bt-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 12px; transition: border-color 0.15s;
+}
+.bt-item:hover { border-color: var(--dim); }
+.bt-key { font-size: 11px; font-family: monospace; font-weight: 700; color: var(--accent); }
+.bt-title { font-size: 12px; font-weight: 500; color: var(--text); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-type { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+.bt-kb { font-size: 10px; background: rgba(139,92,246,.12); color: #a78bfa; border-radius: 3px; padding: 1px 5px; flex-shrink: 0; }
+.bt-time { font-size: 10px; color: var(--dim); flex-shrink: 0; }
+.bucket-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 12px; }
+
+/* AGENTS GRID (admin) */
+.agents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-bottom: 26px; }
+.agent-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  transition: border-color 0.2s;
+}
+.agent-card.highlight { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+.agent-card-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+.agent-card-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: white; flex-shrink: 0; position: relative; }
+.agent-card-info { flex: 1; }
+.agent-card-name { font-size: 13px; font-weight: 700; }
+.agent-card-role { font-size: 10px; color: var(--muted); }
+.agent-card-load { display: flex; align-items: center; gap: 7px; }
+.load-bar { width: 52px; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.load-bar .lf { height: 100%; border-radius: 3px; transition: width 0.5s, background 0.3s; }
+.load-text { font-size: 11px; font-weight: 700; }
+.agent-card-body { padding: 10px; min-height: 70px; }
+.ac-no-tickets { text-align: center; color: var(--muted); font-size: 11px; padding: 16px 0; }
+.ac-ticket {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 7px; padding: 8px 10px; margin-bottom: 6px;
+}
+.ac-ticket:last-child { margin-bottom: 0; }
+.ac-ticket-top { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.ac-ticket-title { font-size: 11px; color: var(--muted); }
+.ac-resolved-count { font-size: 11px; background: rgba(16,185,129,.1); color: #6ee7b7; border-radius: 10px; padding: 1px 8px; }
+
+/* KB TABLE */
+.kb-table { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 26px; }
+.kb-table-head { display: grid; grid-template-columns: 1fr 60px 120px auto; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+.kb-row { display: grid; grid-template-columns: 1fr 60px 120px auto; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); align-items: center; transition: background 0.1s; }
+.kb-row:last-child { border-bottom: none; }
+.kb-row:hover { background: var(--surface2); }
+.kb-type-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.kb-count { font-size: 13px; font-weight: 700; color: var(--accent); }
+.kb-date { font-size: 11px; color: var(--muted); }
+.btn-kb-view { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 5px 10px; font-size: 11px; cursor: pointer; transition: all 0.15s; }
+.btn-kb-view:hover { color: var(--text); border-color: var(--dim); }
+
+/* ACTIVITY LOG */
+.activity-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 26px; }
+.activity-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 12px;
+  display: flex; gap: 10px; align-items: flex-start;
+  animation: fadeIn 0.3s;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+.ai-icon { font-size: 13px; margin-top: 1px; flex-shrink: 0; }
+.ai-text { font-size: 12px; color: var(--muted); line-height: 1.5; flex: 1; }
+.ai-text strong { color: var(--text); }
+.ai-time { font-size: 10px; color: var(--dim); white-space: nowrap; }
+.ai-assigned { border-left: 2px solid var(--blue); }
+.ai-resolved { border-left: 2px solid var(--green); }
+.ai-created  { border-left: 2px solid var(--purple); }
+
+/* ============================================================ MODAL ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s;
+  display: none;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 18px; padding: 28px 32px;
+  max-width: 500px; width: 92%;
+  box-shadow: 0 24px 64px rgba(0,0,0,.5);
+  animation: modalIn 0.25s ease;
+}
+@keyframes modalIn { from { opacity:0; transform:scale(.96) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+.modal-title { font-size: 17px; font-weight: 800; color: var(--text); margin-bottom: 4px; display: flex; align-items: center; gap: 9px; }
+.modal-sub { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+.modal-ticket-info { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+.mti-row { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; }
+.mti-label { font-size: 11px; color: var(--muted); min-width: 68px; }
+.mti-val { font-size: 12px; font-weight: 600; color: var(--text); flex: 1; }
+.resolution-steps {
+  background: rgba(139,92,246,.08); border: 1px solid rgba(139,92,246,.25);
+  border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;
+}
+.rs-label { font-size: 11px; font-weight: 700; color: #a78bfa; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+.rs-text { font-size: 12px; color: var(--text); line-height: 1.7; white-space: pre-wrap; }
+.manual-area { margin-bottom: 16px; }
+.manual-area label { font-size: 11px; color: var(--muted); font-weight: 600; display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+textarea {
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+  color: var(--text); border-radius: 9px; padding: 10px 12px;
+  font-size: 13px; min-height: 90px; resize: vertical; outline: none;
+  font-family: inherit; transition: border-color 0.2s;
+}
+textarea:focus { border-color: var(--accent); }
+.modal-actions { display: flex; gap: 10px; }
+.btn-apply {
+  flex: 1; background: var(--green); color: #0f172a; border: none;
+  border-radius: 9px; padding: 11px; font-size: 14px; font-weight: 800;
+  cursor: pointer; transition: all 0.15s;
+}
+.btn-apply:hover { background: #059669; }
+.btn-cancel {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--muted); border-radius: 9px; padding: 11px 18px;
+  font-size: 13px; cursor: pointer; transition: all 0.15s;
+}
+.btn-cancel:hover { color: var(--text); }
+
+/* ADD TICKET FORM in modal */
+.add-form .form-row { margin-bottom: 12px; }
+.add-form label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 5px; }
+.add-form select, .add-form input[type="text"] {
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+  color: var(--text); border-radius: 8px; padding: 9px 12px;
+  font-size: 13px; outline: none; transition: border-color 0.2s;
+}
+.add-form select:focus, .add-form input[type="text"]:focus { border-color: var(--accent); }
+option { background: var(--surface); }
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* TOAST */
+.toast-stack {
+  position: fixed; bottom: 22px; right: 22px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 500; pointer-events: none; width: 300px;
+}
+.toast {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px 14px;
+  font-size: 12px; color: var(--text);
+  box-shadow: 0 6px 20px rgba(0,0,0,.4);
+  animation: toastIn 0.3s ease;
+  display: flex; align-items: flex-start; gap: 9px;
+}
+.toast.assigned { border-left: 3px solid var(--blue); }
+.toast.resolved { border-left: 3px solid var(--green); }
+.toast.known    { border-left: 3px solid var(--purple); }
+.toast.new      { border-left: 3px solid var(--p2); }
+.toast-icon { font-size: 14px; flex-shrink: 0; }
+.toast-body { flex: 1; }
+.toast-title { font-weight: 700; }
+.toast-msg { color: var(--muted); font-size: 11px; margin-top: 1px; }
+@keyframes toastIn  { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+@keyframes toastOut { from { opacity:1; transform:translateX(0); }   to { opacity:0; transform:translateX(20px); } }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🎫</div>
+    <div class="brand-text">
+      <h2>ITSM</h2>
+      <p>Ticket Management</p>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Navigation</div>
+    <div class="nav-item active" onclick="showView('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showView('my-tickets')" id="nav-my-tickets">
+      <span class="nav-icon">🎫</span> My Tickets
+      <span class="nav-badge blue hide" id="nb-my">0</span>
+    </div>
+    <div class="nav-item" onclick="showView('queue')" id="nav-queue">
+      <span class="nav-icon">📥</span> Priority Queue
+      <span class="nav-badge hide" id="nb-queue">0</span>
+    </div>
+    <div class="nav-item" onclick="showView('kb')" id="nav-kb">
+      <span class="nav-icon">📚</span> Knowledge Base
+      <span class="nav-badge green hide" id="nb-kb">0</span>
+    </div>
+    <div class="nav-item" onclick="showView('activity')" id="nav-activity">
+      <span class="nav-icon">📋</span> Activity Log
+    </div>
+  </div>
+
+  <div id="adminNavSection" style="display:none">
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Admin</div>
+      <div class="nav-item" onclick="showView('agents')" id="nav-agents">
+        <span class="nav-icon">👥</span> All Agents
+      </div>
+      <div class="nav-item" onclick="openAddTicket()" id="nav-add">
+        <span class="nav-icon">➕</span> Add Ticket
+      </div>
+    </div>
+  </div>
+
+  <div class="agents-mini" id="agentsMini">
+    <div class="agents-mini-title">Agent Status</div>
+    <div id="agentsMiniList"><!-- filled by JS --></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="viewTitle">Dashboard</div>
+      <div class="topbar-subtitle" id="viewSubtitle">Overview of your tickets and queue</div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-stats">
+      <div class="live-pill">● LIVE</div>
+      <div class="ts-pill"><span class="dot" style="background:var(--p1)"></span><span id="hdrP1">0</span> P1</div>
+      <div class="ts-pill"><span class="dot" style="background:var(--green)"></span><span id="hdrResolved">0</span> Resolved</div>
+    </div>
+    <div class="user-chip" id="userChip">
+      <div class="user-chip-avatar" id="ucAvatar"></div>
+      <div>
+        <div class="user-chip-name" id="ucName">—</div>
+        <div class="user-chip-role" id="ucRole">—</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+
+  <!-- CONTENT AREA -->
+  <div class="content-area" id="contentArea">
+    <!-- Filled by JS -->
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="resolveModal" onclick="closeResolveModal(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title" id="rmTitle">Resolve Ticket</div>
+    <div class="modal-sub" id="rmSub"></div>
+    <div class="modal-ticket-info" id="rmInfo"></div>
+    <div id="rmBody"></div>
+    <div class="modal-actions" id="rmActions"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="addTicketModal" onclick="closeAddModal(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title">➕ Add New Ticket</div>
+    <div class="modal-sub">Ticket will be placed in the priority queue and auto-assigned</div>
+    <div class="add-form" style="margin-top:16px">
+      <div class="form-row">
+        <label>Issue Title</label>
+        <input type="text" id="addTitle" placeholder="Brief description of the issue">
+      </div>
+      <div class="form-row-2">
+        <div class="form-row">
+          <label>Issue Type</label>
+          <select id="addType">
+            <option value="">— Select —</option>
+            <option>VPN Issue</option><option>Email Issue</option>
+            <option>Password Reset</option><option>Printer Issue</option>
+            <option>Performance Issue</option><option>Software Error</option>
+            <option>Network Drive Issue</option><option>BSOD / System Crash</option>
+            <option>Access Denied</option><option>Hardware Failure</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Priority</label>
+          <select id="addPriority">
+            <option value="P1">P1 — Critical</option>
+            <option value="P2">P2 — High</option>
+            <option value="P3" selected>P3 — Medium</option>
+            <option value="P4">P4 — Low</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-apply" style="background:var(--accent);color:white" onclick="submitAddTicket()">Add to Queue</button>
+      <button class="btn-cancel" onclick="closeAddModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST STACK -->
+<div class="toast-stack" id="toastStack"></div>
+
+<!-- ============================================================ JAVASCRIPT ============================================================ -->
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let currentUser = null;
+let token = null;
+let ws = null;
+let wsReconnectDelay = 1000;
+let state = {
+  myTickets: [],
+  buckets: { P1:[], P2:[], P3:[], P4:[] },
+  agents: [],
+  stats: {},
+  kb: [],
+  activity: [],
+};
+let currentView = 'dashboard';
+let pendingResolve = null;
+
+const PRIORITY_LABEL = { P1:'CRITICAL', P2:'HIGH', P3:'MEDIUM', P4:'LOW' };
+const PRIORITY_COLOR = { P1:'var(--p1)', P2:'var(--p2)', P3:'var(--p3)', P4:'var(--p4)' };
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+async function init() {
+  token = localStorage.getItem('itsm_token');
+  const storedUser = localStorage.getItem('itsm_user');
+  if (!token || !storedUser) { window.location.href = '/login'; return; }
+
+  try {
+    currentUser = JSON.parse(storedUser);
+    await verifyAndRefreshUser();
+    setupUI();
+    await loadAll();
+    connectWS();
+    setInterval(pingWS, 25000);
+    setInterval(loadAll, 30000); // periodic refresh
+  } catch(e) {
+    console.error(e);
+    logout();
+  }
+}
+
+async function verifyAndRefreshUser() {
+  try {
+    const r = await api('/api/auth/me');
+    currentUser = r;
+    localStorage.setItem('itsm_user', JSON.stringify(r));
+  } catch { /* token might be expired */ logout(); }
+}
+
+function setupUI() {
+  // User chip
+  const av = document.getElementById('ucAvatar');
+  av.textContent = initials(currentUser.display_name);
+  av.style.background = currentUser.avatar_color;
+  document.getElementById('ucName').textContent = currentUser.display_name;
+  document.getElementById('ucRole').textContent = currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1);
+
+  if (currentUser.role === 'admin') {
+    document.getElementById('adminNavSection').style.display = '';
+  }
+}
+
+async function loadAll() {
+  const [myT, buckets, agents, stats, kb, activity] = await Promise.all([
+    api('/api/tickets/my'),
+    api('/api/tickets/bucket'),
+    api('/api/agents'),
+    api('/api/stats'),
+    api('/api/kb'),
+    api('/api/activity'),
+  ]);
+  state.myTickets = myT;
+  state.buckets = buckets;
+  state.agents = agents;
+  state.stats = stats;
+  state.kb = kb;
+  state.activity = activity;
+  render();
+}
+
+// ─── WEBSOCKET ────────────────────────────────────────────────────────────────
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/${token}`);
+
+  ws.onopen = () => { wsReconnectDelay = 1000; };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleWSMessage(msg);
+  };
+
+  ws.onclose = () => {
+    setTimeout(() => { connectWS(); wsReconnectDelay = Math.min(wsReconnectDelay * 2, 30000); }, wsReconnectDelay);
+  };
+}
+
+function pingWS() {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type:'ping'}));
+}
+
+function handleWSMessage(msg) {
+  switch (msg.type) {
+    case 'ticket_assigned': {
+      const t = msg.ticket;
+      // Add to bucket display (it was just removed from bucket, add to assigned view)
+      // Remove from buckets
+      for (const p of ['P1','P2','P3','P4']) {
+        state.buckets[p] = state.buckets[p].filter(x => x.id !== t.id);
+      }
+      // If assigned to me, add to myTickets
+      if (msg.agent_id === currentUser.id) {
+        if (!state.myTickets.find(x => x.id === t.id)) state.myTickets.push(t);
+        toast('New Ticket Assigned', `${t.jira_key}: ${t.title}`, 'assigned', '📋');
+      } else {
+        // Update agent's ticket list
+        const agent = state.agents.find(a => a.id === msg.agent_id);
+        if (agent && !agent.tickets.find(x => x.id === t.id)) agent.tickets.push(t);
+        if (agent) agent.active_count = agent.tickets.length;
+        toast('Auto-Assigned', `${t.jira_key} → ${msg.agent_name}`, 'assigned', '🔄');
+      }
+      render();
+      if (msg.agent_id === currentUser.id) flashMyTicketsSection();
+      break;
+    }
+    case 'my_ticket_assigned': {
+      const t = msg.ticket;
+      if (!state.myTickets.find(x => x.id === t.id)) state.myTickets.push(t);
+      render();
+      break;
+    }
+    case 'ticket_resolved': {
+      state.myTickets = state.myTickets.filter(x => x.id !== msg.ticket_id);
+      const agent = state.agents.find(a => a.id === msg.agent_id);
+      if (agent) {
+        agent.tickets = agent.tickets.filter(x => x.id !== msg.ticket_id);
+        agent.active_count = agent.tickets.length;
+        agent.resolved_today = (agent.resolved_today || 0) + 1;
+      }
+      if (msg.agent_id !== currentUser.id) toast('Ticket Resolved', `${msg.jira_key} by ${msg.agent_name}`, 'resolved', '✅');
+      render();
+      break;
+    }
+    case 'ticket_new': {
+      const t = msg.ticket;
+      if (state.buckets[t.priority] && !state.buckets[t.priority].find(x => x.id === t.id)) {
+        state.buckets[t.priority].unshift(t);
+      }
+      toast('New Ticket', `${t.jira_key}: ${t.title} [${t.priority}]`, 'new', '🎫');
+      render();
+      break;
+    }
+    case 'stats_update': {
+      state.stats = msg.stats;
+      updateHeaderStats();
+      break;
+    }
+  }
+}
+
+// ─── VIEWS ────────────────────────────────────────────────────────────────────
+const VIEW_TITLES = {
+  'dashboard':  ['Dashboard', 'Your active tickets and priority queue overview'],
+  'my-tickets': ['My Tickets', 'Tickets currently assigned to you'],
+  'queue':      ['Priority Queue', 'Incoming tickets waiting to be assigned'],
+  'kb':         ['Knowledge Base', 'Known issue types and their resolutions'],
+  'activity':   ['Activity Log', 'Recent ticket activity across all agents'],
+  'agents':     ['All Agents', 'Agent workload and real-time assignment status'],
+};
+
+function showView(view) {
+  currentView = view;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById(`nav-${view}`);
+  if (nav) nav.classList.add('active');
+  const [title, sub] = VIEW_TITLES[view] || [view, ''];
+  document.getElementById('viewTitle').textContent = title;
+  document.getElementById('viewSubtitle').textContent = sub;
+  render();
+}
+
+function render() {
+  updateHeaderStats();
+  updateNavBadges();
+  updateAgentsMini();
+  const ca = document.getElementById('contentArea');
+  switch (currentView) {
+    case 'dashboard':  ca.innerHTML = renderDashboard();  break;
+    case 'my-tickets': ca.innerHTML = renderMyTickets();   break;
+    case 'queue':      ca.innerHTML = renderQueue();       break;
+    case 'kb':         ca.innerHTML = renderKB();          break;
+    case 'activity':   ca.innerHTML = renderActivity();    break;
+    case 'agents':     ca.innerHTML = renderAgents();      break;
+    default: ca.innerHTML = renderDashboard();
+  }
+}
+
+// ─── RENDER FUNCTIONS ─────────────────────────────────────────────────────────
+
+function renderDashboard() {
+  return `
+    ${renderStatsRow()}
+    <div class="section-header">
+      <div class="section-title">🎫 My Active Tickets <span class="section-badge">${state.myTickets.length} / 2</span></div>
+      ${currentUser.role === 'admin' ? `<button class="btn-sm" onclick="openAddTicket()">+ Add Ticket</button>` : ''}
+    </div>
+    <div class="my-tickets-grid" id="myTicketsGrid">
+      ${state.myTickets.length === 0
+        ? `<div class="no-tickets-msg"><div class="nt-icon">⏳</div><h3>No tickets assigned yet</h3><p>The system will automatically assign the next queued ticket to you.</p></div>`
+        : state.myTickets.map(t => renderTicketCard(t)).join('')
+      }
+    </div>
+    <div class="section-header">
+      <div class="section-title">📥 Priority Queue <span class="section-badge">${totalQueued()} waiting</span></div>
+      <button class="btn-sm ghost" onclick="showView('queue')">View All →</button>
+    </div>
+    ${renderBucketsHTML(true)}
+  `;
+}
+
+function renderMyTickets() {
+  return `
+    <div class="section-header">
+      <div class="section-title">🎫 My Active Tickets <span class="section-badge">${state.myTickets.length} / 2</span></div>
+    </div>
+    <div class="my-tickets-grid">
+      ${state.myTickets.length === 0
+        ? `<div class="no-tickets-msg"><div class="nt-icon">✅</div><h3>All caught up!</h3><p>You have no active tickets. The next queued ticket will be auto-assigned to you.</p></div>`
+        : state.myTickets.map(t => renderTicketCard(t)).join('')
+      }
+    </div>
+  `;
+}
+
+function renderQueue() {
+  return `
+    <div class="section-header">
+      <div class="section-title">📥 Priority Queue <span class="section-badge">${totalQueued()} tickets waiting</span></div>
+      ${currentUser.role === 'admin' ? `<button class="btn-sm" onclick="openAddTicket()">+ Add Ticket</button>` : ''}
+    </div>
+    ${renderBucketsHTML(false)}
+  `;
+}
+
+function renderKB() {
+  if (state.kb.length === 0) {
+    return `<div class="no-tickets-msg"><div class="nt-icon">📚</div><h3>Knowledge Base is empty</h3><p>When agents resolve tickets with notes, resolutions are saved here for future one-click fixes.</p></div>`;
+  }
+  return `
+    <div class="section-header">
+      <div class="section-title">📚 Knowledge Base <span class="section-badge">${state.kb.length} entries</span></div>
+    </div>
+    <div class="kb-table">
+      <div class="kb-table-head"><span>Issue Type</span><span>Used</span><span>Last Updated</span><span></span></div>
+      ${state.kb.map(k => `
+        <div class="kb-row">
+          <div class="kb-type-name">${k.ticket_type}</div>
+          <div class="kb-count">${k.resolved_count}×</div>
+          <div class="kb-date">${k.last_updated ? fmtDate(k.last_updated) : '—'}</div>
+          <button class="btn-kb-view" onclick="showKBEntry(${JSON.stringify(k).replace(/"/g,'&quot;')})">View →</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderActivity() {
+  if (state.activity.length === 0) return `<div class="no-tickets-msg"><div class="nt-icon">📋</div><h3>No activity yet</h3></div>`;
+  const icons = { assigned:'📋', resolved:'✅', created:'🎫' };
+  const cls   = { assigned:'ai-assigned', resolved:'ai-resolved', created:'ai-created' };
+  return `
+    <div class="section-header">
+      <div class="section-title">📋 Activity Log <span class="section-badge">${state.activity.length} entries</span></div>
+    </div>
+    <div class="activity-list">
+      ${state.activity.map(a => `
+        <div class="activity-item ${cls[a.action] || ''}">
+          <span class="ai-icon">${icons[a.action] || '•'}</span>
+          <span class="ai-text">${a.message}</span>
+          <span class="ai-time">${fmtTime(a.created_at)}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderAgents() {
+  return `
+    <div class="section-header">
+      <div class="section-title">👥 Agent Workload</div>
+    </div>
+    <div class="agents-grid">
+      ${state.agents.map(a => {
+        const loadPct = (a.active_count / 2) * 100;
+        const loadColor = loadPct === 100 ? 'var(--p1)' : loadPct === 50 ? 'var(--p3)' : 'var(--p4)';
+        return `
+          <div class="agent-card" id="agentCard-${a.id}">
+            <div class="agent-card-head">
+              <div class="agent-card-avatar" style="background:${a.avatar_color}">
+                ${initials(a.display_name)}
+                <div class="online-dot ${a.is_online ? '' : 'offline-dot'}"></div>
+              </div>
+              <div class="agent-card-info">
+                <div class="agent-card-name">${a.display_name}</div>
+                <div class="agent-card-role">${a.role} · <span style="color:var(--green)">${a.resolved_today} resolved today</span></div>
+              </div>
+              <div class="agent-card-load">
+                <div class="load-bar"><div class="lf" style="width:${loadPct}%;background:${loadColor}"></div></div>
+                <span class="load-text" style="color:${loadColor}">${a.active_count}/2</span>
+              </div>
+            </div>
+            <div class="agent-card-body">
+              ${a.tickets.length === 0
+                ? '<div class="ac-no-tickets">No active tickets</div>'
+                : a.tickets.map(t => `
+                    <div class="ac-ticket">
+                      <div class="ac-ticket-top">
+                        <span class="priority-badge pb-${t.priority}">${t.priority}</span>
+                        <span style="font-size:11px;font-family:monospace;color:var(--accent)">${t.jira_key}</span>
+                        ${t.has_known_resolution ? '<span class="kb-tag">⚡ KB</span>' : ''}
+                      </div>
+                      <div class="ac-ticket-title">${t.title}</div>
+                    </div>
+                  `).join('')
+              }
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderStatsRow() {
+  const s = state.stats;
+  const critical = s.p1_count || 0;
+  return `
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-icon">🎫</span>
+        <div><div class="stat-val">${state.myTickets.length}</div><div class="stat-lbl">My Active Tickets</div></div>
+      </div>
+      <div class="stat-card ${critical > 0 ? 'alert' : ''}">
+        <span class="stat-icon">${critical > 0 ? '🚨' : '📥'}</span>
+        <div><div class="stat-val">${s.total_queued || 0}</div><div class="stat-lbl">In Queue${critical > 0 ? ` · ${critical} P1` : ''}</div></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">✅</span>
+        <div><div class="stat-val">${s.resolved_today || 0}</div><div class="stat-lbl">Resolved Today</div></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">📚</span>
+        <div><div class="stat-val">${s.kb_entries || 0}</div><div class="stat-lbl">KB Resolutions</div></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTicketCard(t) {
+  const stripeColor = PRIORITY_COLOR[t.priority] || 'var(--dim)';
+  const elapsed = t.elapsed_minutes !== null ? (t.elapsed_minutes < 1 ? 'just now' : `${t.elapsed_minutes}m ago`) : '';
+  return `
+    <div class="ticket-card ${t.has_known_resolution ? 'has-kb' : ''}" id="tc-${t.id}">
+      <div class="tc-priority-stripe" style="background:${stripeColor}"></div>
+      <div class="tc-body">
+        <div class="tc-top">
+          <span class="tc-jira-key"><a href="${t.jira_url}" target="_blank">${t.jira_key}</a></span>
+          <span class="priority-badge pb-${t.priority}">${t.priority} ${PRIORITY_LABEL[t.priority]}</span>
+          ${t.has_known_resolution ? '<span class="kb-tag">⚡ Known Fix</span>' : ''}
+        </div>
+        <div class="tc-title">${t.title}</div>
+        <div class="tc-meta">
+          <span class="type-chip">${t.ticket_type}</span>
+          ${t.reporter ? `<span>👤 ${t.reporter}</span>` : ''}
+          ${elapsed ? `<span>🕐 ${elapsed}</span>` : ''}
+        </div>
+        <div class="tc-footer">
+          ${t.has_known_resolution
+            ? `<button class="btn-known-fix" onclick="openKnownFix(${t.id})"><span>⚡</span> Apply Known Fix</button>`
+            : ''
+          }
+          <button class="btn-resolve" onclick="openManualResolve(${t.id})">
+            ${t.has_known_resolution ? 'Custom Resolve' : 'Resolve Ticket'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderBucketsHTML(compact) {
+  const maxItems = compact ? 4 : 999;
+  return `<div class="buckets-container">
+    ${['P1','P2','P3','P4'].map(p => {
+      const tickets = state.buckets[p] || [];
+      const open = tickets.length > 0 && (p === 'P1' || p === 'P2') ? 'open' : '';
+      return `
+        <div class="bucket-row ${open}" id="bucket-${p}">
+          <div class="bucket-head" onclick="toggleBucket('${p}')">
+            <span class="priority-badge pb-${p}">${p}</span>
+            <span style="font-weight:700">${PRIORITY_LABEL[p]}</span>
+            <span class="bucket-toggle">▶</span>
+            <span class="bucket-count-pill" style="color:${PRIORITY_COLOR[p]}">${tickets.length}</span>
+          </div>
+          <div class="bucket-body">
+            <div class="bucket-tickets">
+              ${tickets.length === 0
+                ? '<div class="bucket-empty">No tickets in this queue</div>'
+                : tickets.slice(0, maxItems).map(t => `
+                    <div class="bt-item">
+                      <span class="bt-key">${t.jira_key}</span>
+                      <span class="bt-title">${t.title}</span>
+                      ${t.has_known_resolution ? '<span class="bt-kb">⚡ KB</span>' : ''}
+                      <span class="bt-type">${t.ticket_type}</span>
+                      <span class="bt-time">${fmtTime(t.created_at)}</span>
+                    </div>
+                  `).join('')
+              }
+              ${compact && tickets.length > maxItems ? `<div class="bucket-empty" style="cursor:pointer;color:var(--accent)" onclick="showView('queue')">+ ${tickets.length - maxItems} more — View All</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('')}
+  </div>`;
+}
+
+// ─── RESOLVE MODALS ───────────────────────────────────────────────────────────
+
+function openKnownFix(ticketId) {
+  const t = state.myTickets.find(x => x.id === ticketId);
+  if (!t) return;
+  pendingResolve = { ticketId, mode: 'known' };
+
+  fetch(`/api/kb/${encodeURIComponent(t.ticket_type)}`, { headers: authHeaders() })
+    .then(r => r.ok ? r.json() : null)
+    .then(kb => {
+      document.getElementById('rmTitle').innerHTML = '⚡ Known Resolution Found';
+      document.getElementById('rmSub').textContent = `This ${t.ticket_type} issue has been resolved ${kb?.resolved_count || 0} time(s) before.`;
+      document.getElementById('rmInfo').innerHTML = `
+        <div class="mti-row"><span class="mti-label">Ticket</span><span class="mti-val">${t.jira_key}</span></div>
+        <div class="mti-row"><span class="mti-label">Type</span><span class="mti-val">${t.ticket_type}</span></div>
+        <div class="mti-row"><span class="mti-label">Priority</span><span class="mti-val"><span class="priority-badge pb-${t.priority}">${t.priority}</span></span></div>
+        <div class="mti-row"><span class="mti-label">Issue</span><span class="mti-val" style="color:var(--muted)">${t.title}</span></div>
+      `;
+      document.getElementById('rmBody').innerHTML = kb ? `
+        <div class="resolution-steps">
+          <div class="rs-label">Resolution Steps</div>
+          <div class="rs-text">${kb.resolution}</div>
+        </div>
+      ` : '<p style="color:var(--muted);font-size:12px;margin-bottom:16px">Loading resolution...</p>';
+      document.getElementById('rmActions').innerHTML = `
+        <button class="btn-apply" onclick="applyResolve()">✅ Apply &amp; Close Ticket</button>
+        <button class="btn-cancel" onclick="closeResolveModal()">Cancel</button>
+      `;
+      document.getElementById('resolveModal').classList.add('open');
+    });
+}
+
+function openManualResolve(ticketId) {
+  const t = state.myTickets.find(x => x.id === ticketId);
+  if (!t) return;
+  pendingResolve = { ticketId, mode: 'manual' };
+  document.getElementById('rmTitle').innerHTML = '🔧 Resolve Ticket';
+  document.getElementById('rmSub').textContent = 'Enter resolution notes — they\'ll be saved to the Knowledge Base for future use.';
+  document.getElementById('rmInfo').innerHTML = `
+    <div class="mti-row"><span class="mti-label">Ticket</span><span class="mti-val">${t.jira_key}</span></div>
+    <div class="mti-row"><span class="mti-label">Type</span><span class="mti-val">${t.ticket_type}</span></div>
+    <div class="mti-row"><span class="mti-label">Issue</span><span class="mti-val" style="color:var(--muted)">${t.title}</span></div>
+  `;
+  document.getElementById('rmBody').innerHTML = `
+    <div class="manual-area">
+      <label>Resolution Notes (saved to Knowledge Base)</label>
+      <textarea id="resolutionText" placeholder="Describe the steps taken to resolve this issue..."></textarea>
+    </div>
+  `;
+  document.getElementById('rmActions').innerHTML = `
+    <button class="btn-apply" onclick="applyResolve()">✅ Resolve &amp; Save to KB</button>
+    <button class="btn-cancel" onclick="closeResolveModal()">Cancel</button>
+  `;
+  document.getElementById('resolveModal').classList.add('open');
+  setTimeout(() => document.getElementById('resolutionText')?.focus(), 100);
+}
+
+async function applyResolve() {
+  if (!pendingResolve) return;
+  const { ticketId, mode } = pendingResolve;
+  let body = {};
+  if (mode === 'known') {
+    body = { apply_known: true };
+  } else {
+    const notes = document.getElementById('resolutionText')?.value?.trim() || '';
+    if (!notes) { alert('Please enter resolution notes.'); return; }
+    body = { resolution: notes };
+  }
+  closeResolveModal();
+  try {
+    await api(`/api/tickets/${ticketId}/resolve`, { method: 'POST', body });
+    // Optimistically remove from UI
+    const t = state.myTickets.find(x => x.id === ticketId);
+    const el = document.getElementById(`tc-${ticketId}`);
+    if (el) { el.classList.add('leaving'); setTimeout(() => { state.myTickets = state.myTickets.filter(x => x.id !== ticketId); render(); }, 350); }
+    else { state.myTickets = state.myTickets.filter(x => x.id !== ticketId); render(); }
+    toast('Ticket Resolved', t ? `${t.jira_key} closed` : 'Ticket closed', 'resolved', '✅');
+    // Refresh KB
+    const kb = await api('/api/kb');
+    state.kb = kb;
+  } catch(e) {
+    toast('Error', 'Failed to resolve ticket', 'new', '⚠️');
+  }
+}
+
+function closeResolveModal(e) {
+  if (e && e.target !== document.getElementById('resolveModal')) return;
+  document.getElementById('resolveModal').classList.remove('open');
+  pendingResolve = null;
+}
+
+function showKBEntry(kb) {
+  document.getElementById('rmTitle').innerHTML = '📚 KB Entry';
+  document.getElementById('rmSub').textContent = `Used ${kb.resolved_count} time(s)`;
+  document.getElementById('rmInfo').innerHTML = `
+    <div class="mti-row"><span class="mti-label">Type</span><span class="mti-val">${kb.ticket_type}</span></div>
+    <div class="mti-row"><span class="mti-label">Times Used</span><span class="mti-val">${kb.resolved_count}</span></div>
+  `;
+  document.getElementById('rmBody').innerHTML = `
+    <div class="resolution-steps">
+      <div class="rs-label">Resolution Steps</div>
+      <div class="rs-text">${kb.resolution}</div>
+    </div>
+  `;
+  document.getElementById('rmActions').innerHTML = `<button class="btn-cancel" style="width:100%" onclick="closeResolveModal()">Close</button>`;
+  document.getElementById('resolveModal').classList.add('open');
+}
+
+// ─── ADD TICKET ───────────────────────────────────────────────────────────────
+
+function openAddTicket() {
+  document.getElementById('addTitle').value = '';
+  document.getElementById('addType').value = '';
+  document.getElementById('addPriority').value = 'P3';
+  document.getElementById('addTicketModal').classList.add('open');
+  setTimeout(() => document.getElementById('addTitle').focus(), 100);
+}
+
+function closeAddModal(e) {
+  if (e && e.target !== document.getElementById('addTicketModal')) return;
+  document.getElementById('addTicketModal').classList.remove('open');
+}
+
+async function submitAddTicket() {
+  const title = document.getElementById('addTitle').value.trim();
+  const type  = document.getElementById('addType').value;
+  const priority = document.getElementById('addPriority').value;
+  if (!type) { alert('Please select an issue type.'); return; }
+  closeAddModal();
+  try {
+    await api('/api/tickets/create', { method: 'POST', body: { title: title || undefined, ticket_type: type, priority } });
+    toast('Ticket Added', `${type} [${priority}] added to queue`, 'new', '🎫');
+    const buckets = await api('/api/tickets/bucket');
+    state.buckets = buckets;
+    render();
+  } catch { toast('Error', 'Failed to create ticket', 'new', '⚠️'); }
+}
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+
+function toggleBucket(p) {
+  const el = document.getElementById(`bucket-${p}`);
+  if (el) el.classList.toggle('open');
+}
+
+function updateHeaderStats() {
+  const s = state.stats;
+  document.getElementById('hdrP1').textContent = s.p1_count || 0;
+  document.getElementById('hdrResolved').textContent = s.resolved_today || 0;
+}
+
+function updateNavBadges() {
+  const my = state.myTickets.length;
+  const q = totalQueued();
+  const kb = state.kb.length;
+  const myBadge = document.getElementById('nb-my');
+  const qBadge = document.getElementById('nb-queue');
+  const kbBadge = document.getElementById('nb-kb');
+  if (myBadge) { myBadge.textContent = my; myBadge.classList.toggle('hide', my === 0); }
+  if (qBadge)  { qBadge.textContent = q;  qBadge.classList.toggle('hide', q === 0); qBadge.style.background = (state.stats.p1_count || 0) > 0 ? 'var(--p1)' : 'var(--blue)'; }
+  if (kbBadge) { kbBadge.textContent = kb; kbBadge.classList.toggle('hide', false); }
+}
+
+function updateAgentsMini() {
+  const list = document.getElementById('agentsMiniList');
+  if (!list) return;
+  list.innerHTML = state.agents.map(a => {
+    const loadPct = (a.active_count / 2) * 100;
+    const fillColor = loadPct === 100 ? 'var(--p1)' : loadPct === 50 ? 'var(--p3)' : 'var(--p4)';
+    return `
+      <div class="agent-mini">
+        <div class="agent-avatar" style="background:${a.avatar_color}">
+          ${initials(a.display_name)}
+          <div class="online-dot ${a.is_online ? '' : 'offline-dot'}"></div>
+        </div>
+        <div class="agent-mini-info">
+          <div class="agent-mini-name">${a.display_name}</div>
+          <div class="agent-mini-load">${a.active_count}/2 tickets</div>
+        </div>
+        <div class="agent-mini-bar"><div class="fill" style="width:${loadPct}%;background:${fillColor}"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function flashMyTicketsSection() {
+  if (currentView === 'dashboard' || currentView === 'my-tickets') {
+    const grid = document.getElementById('myTicketsGrid');
+    if (grid) { grid.style.outline = '2px solid var(--accent)'; setTimeout(() => grid.style.outline = '', 1500); }
+  }
+}
+
+function totalQueued() {
+  return Object.values(state.buckets).reduce((s, b) => s + b.length, 0);
+}
+
+function initials(name) {
+  return name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+}
+
+function fmtTime(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+  } catch { return ''; }
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleDateString('en-GB', { day:'2-digit', month:'short' }); }
+  catch { return ''; }
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function toast(title, msg, type, icon) {
+  const stack = document.getElementById('toastStack');
+  const div = document.createElement('div');
+  div.className = `toast ${type}`;
+  div.innerHTML = `<span class="toast-icon">${icon}</span><div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  stack.appendChild(div);
+  setTimeout(() => { div.style.animation = 'toastOut 0.3s forwards'; setTimeout(() => div.remove(), 300); }, 4000);
+}
+
+// ─── API ─────────────────────────────────────────────────────────────────────
+function authHeaders() { return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }; }
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method || 'GET',
+    headers: authHeaders(),
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (res.status === 401) { logout(); return; }
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+function logout() {
+  localStorage.removeItem('itsm_token');
+  localStorage.removeItem('itsm_user');
+  window.location.href = '/login';
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "_comment": "Copy this file to jira_config.json and fill in your Jira details to enable live Jira integration.",
+  "url": "https://your-company.atlassian.net",
+  "email": "your.email@company.com",
+  "token": "YOUR_JIRA_API_TOKEN",
+  "project": "ITSM"
+}
